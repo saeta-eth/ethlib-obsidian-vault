@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: N06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
+eip_8070_comparison_commit: "d27448e08f60513856bbe228ea7ce04f156209dc"
 consensus_support_commit: "9d377fd53d029536e57cfda1a4d2c700c59f86bf"
 tags:
   - ethlib
@@ -110,7 +111,13 @@ Its sampler SHOULD observe at least two distinct provider announcements and rece
 When fetching from a provider, it MUST request extra random columns.
 Responders MAY truncate cell responses.
 The snapshot leaves announcement-mask expressiveness limits and local disconnection heuristics explicit, with no normative peer-scoring algorithm.
-These are versioned proposal obligations, not measurements or a guarantee that the sampled data will arrive.
+The [revised EIP-8070][8070-revised] keeps these sampling rules and remains Last Call at the comparison pin.
+Its eth/72 announcement keeps a 16-byte `cell_mask` when no type 3 transactions are announced, and the receiver MAY ignore the mask. The earlier wording required `nil` in that case.
+The revised `GetCells` and `Cells` schemas both start with a request ID.
+
+For `engine_getBlobsV4`, the revised text raises the timeout from 500 ms to 1 s.
+The result can be null in the cases specified by the Engine API. When it is an array, a missing blob has a null element, and each missing cell has a corresponding null proof.
+These proposal requirements describe message behavior. They do not establish fork activation or delivery of sampled data. [Revised proposal][8070-revised]
 
 ## Selected EthLib connections and limits
 
@@ -125,6 +132,7 @@ No cell proof, setup, Merkle inclusion, polynomial recovery, probability bound, 
 [4844]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-4844.md
 [7594]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7594.md
 [8070]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-8070.md
+[8070-revised]: https://github.com/ethereum/EIPs/blob/d27448e08f60513856bbe228ea7ce04f156209dc/EIPS/eip-8070.md#specification
 [cells]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/polynomial-commitments-sampling.md#cells
 [das]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/das-core.md
 [sampling]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/peer-sampling.md#sample-selection

@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: E06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -143,6 +143,11 @@ Its `compute` explicitly returns zero for a zero modulus and writes exactly the 
 [`powMod`][pow] returns an integer and supplies neither headers nor gas nor fixed-width output.
 These are observations from definitions, not proof-coverage claims.
 
+At the later EthLib revision, `compute` calls Lean core's `Nat.powMod` for a nonzero modulus.
+It still uses a result of zero for a zero modulus and writes exactly the declared modulus length. [Definition][core-later]
+The statement of `compute_eq_pow_mod` still relates the output interpreted as a natural number to modular exponentiation, with a separate zero-modulus case.
+Its proof now rewrites with `Nat.powMod_def`. [Theorem][pow-correct-later]
+
 EIP-7823 introduces a 1024-byte bound per declared operand, and EIP-7883 changes the price again.
 The pinned Lean definitions contain separate `.fusaka` branches for these rules.
 Those later branches are outside this Berlin calculation, and this note does not infer activation from their presence in the code.
@@ -164,3 +169,5 @@ The source reading does not resolve long-exponent ambiguity or assess later amen
 [core]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Evm/Precompiles/Modexp/Core.lean
 [encoding]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Evm/Precompiles/Modexp/Encoding.lean
 [pow]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Evm/PowMod.lean
+[core-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Execution/Evm/Precompiles/Modexp/Core.lean#L83-L95
+[pow-correct-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Execution/Proofs/Evm/Precompiles/Modexp/Core.lean#L51-L65

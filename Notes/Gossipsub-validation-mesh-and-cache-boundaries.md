@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: W07
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 libp2p_commit: "c750236de43cd8b246a824b377dfdb26bae686db"
+libp2p_flood_publishing_commit: "1a084b699d9d424ca7027edf350cf4184cd6f5bd"
 tags:
   - ethlib
   - external-sources
@@ -20,7 +21,7 @@ Neither cache state establishes application validity, and accepting a message do
 
 ## Sources and the three decisions
 
-All libp2p sources here are fixed at the recorded commit.
+The main comparison uses the recorded libp2p commit, with a later correction for flood publishing.
 The [v1.0 specification][v10] identifies itself as 3A, Recommendation, Active, revision r2 (2020-03-12).
 The [v1.1 extension][v11] identifies itself as 2A, Candidate Recommendation, Active, revision r8 (2021-12-14), and extends v1.0 with backward-compatible changes.
 The [general PubSub interface][pubsub] is 3A, Recommendation, Active, revision r3 (2020-09-25).
@@ -99,6 +100,13 @@ Topic participation, selection and mesh degree still matter, as do v1.1's outbou
 Explicit peers sit outside the mesh and receive new valid messages; attempting to graft one is an error that should result in `PRUNE`.
 Accepting A therefore does not establish that any particular connection should join the mesh.
 
+For peers subject to scoring, optional flood publishing sends a publisher's own message to connected topic peers whose scores are at or above `PublishThreshold`, regardless of the publisher's subscription.
+The older Flood Publishing text says “above,” while its Peer Scoring rule suppresses self-published messages only below the threshold.
+The corrected passage makes the inclusive boundary explicit. [Earlier Flood Publishing][flood-old], [Peer Scoring][scoring], [corrected Flood Publishing][flood]
+
+For example, at a publish threshold of −10, a connected topic peer with score −10 passes this check and one with score −11 fails it.
+The mesh rule above still prunes negative-scoring peers from meshes.
+
 ## Limited EthLib connections and checks
 
 At the recorded EthLib commit, [ValidationResult][lean-validation] represents the three outcomes and short-circuits composed checks after Ignore or Reject.
@@ -122,6 +130,9 @@ No client, binding, Lean build or proof replay ran for this note.
 [cache]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.0.md#message-cache
 [backoff]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#prune-backoff-and-peer-exchange
 [maintenance]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#heartbeat-maintenance
+[flood-old]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#flood-publishing
+[scoring]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#peer-scoring
+[flood]: https://github.com/libp2p/specs/blob/1a084b699d9d424ca7027edf350cf4184cd6f5bd/pubsub/gossipsub/gossipsub-v1.1.md#flood-publishing
 [lean-validation]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Validation.lean#L29-L61
 [lean-cache]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Cache.lean#L37-L91
 [lean-receive]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Router.lean#L217-L231

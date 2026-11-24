@@ -18,7 +18,7 @@ Use the [external source index](Notes/External-source-index.md) to find a note b
 
 Choose the question relevant to the contribution, then read the note's source revisions, assumptions and limits before using the cited primary text.
 The [source catalogue](Notes/Ethereum-source-catalogue.md) maps 70 families to specifications and research papers.
-The [standards inventory](Notes/Ethereum-standards-inventory.md) retains all 1,232 EIP/ERC documents in its pinned snapshots, including sources not yet assessed for note relevance.
+The [standards inventory](Notes/Ethereum-standards-inventory.md) retains all 1,243 EIP/ERC documents in its pinned snapshots, including sources not yet assessed for note relevance.
 
 ## Open the vault
 

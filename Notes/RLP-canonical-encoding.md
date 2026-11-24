@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: S01
 ethlib_commit: "3df5b24641b4a251ed094af02c02d28a621b31c7"
@@ -116,6 +116,10 @@ The pinned [encoder][encode] and [decoder][decode] do not replace the caller's f
 The statement [`decode_eq_ok_iff`][canonical] relates successful generic decoding to successful encoding at the recorded commit.
 Its scope does not establish transaction validity or remove size and scalar conditions.
 
+At the later EthLib revision, `decodeItemsLoop` tracks open lists explicitly and its compiled code uses constant native stack as nesting grows.
+The Python conversion keeps its open lists on the heap, and the encoder still recurses once per nested list. [Decoder][decode-later] [Implementation notes][stack-later]
+The statement of `decode_eq_ok_iff` retains the same condition for successful generic decoding. [Theorem][canonical-later]
+
 ## Review limits
 
 The listed external passages and relevant EthLib declarations were read.
@@ -130,3 +134,6 @@ Signed numbers, floating-point conventions, and each transaction type's complete
 [encode]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Serialization/Rlp/Encode.lean
 [decode]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Serialization/Rlp/Decode.lean
 [canonical]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Serialization/Proofs/Rlp/Canonical.lean#L382
+[decode-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Serialization/Rlp/Decode.lean#L150-L177
+[stack-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/SOUNDNESS.md#L8173-L8177
+[canonical-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Serialization/Proofs/Rlp/Canonical.lean#L359-L360

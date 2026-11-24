@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: W06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -29,6 +29,10 @@ Their headers identify all four as IETF Standards Track documents.
 Reading covered RFC 8446 §§4.4.1, 4.4.3–4.4.4 and the §7.1 label construction; selected RFC 9001 §§4.1–4.4, §§5.1–5.2, §7, §§8.1–8.2 and Appendix A.1; RFC 9000 §§7.4 and 12.3; and RFC 7301 §§3.1–3.2.
 The RFC 8446 extension table was also checked for TLS 1.3's ALPN placement.
 The worked control covers QUIC version 1 key derivation, not a complete TLS/QUIC connection or later QUIC versions.
+
+[RFC 9846][9846], published in July 2026, obsoletes RFC 8446.
+RFC 9846 §1.2 describes it as a backward-compatible update to TLS 1.3 that tightens some requirements.
+RFC 9001 §11.1 cites RFC 8446 as a normative reference for the QUIC profile covered here.
 
 At the recorded libp2p commit, the [TLS profile][libtls] identifies itself as 3A, Recommendation, Active, revision r0 (2019-03-23).
 The [QUIC profile][libquic] has the same stage/maturity/status and revision r1 (2022-12-30).
@@ -146,6 +150,7 @@ Python `hashlib`/`hmac` reproduced the five published info encodings and all nin
 No packet encryption, header protection, transcript/Finished vector, certificate validation, Peer-ID check, libp2p connection, EthLib binding, Lean build, or proof replay ran.
 
 [8446]: https://www.rfc-editor.org/rfc/rfc8446
+[9846]: https://www.rfc-editor.org/rfc/rfc9846.html
 [9000]: https://www.rfc-editor.org/rfc/rfc9000
 [9001]: https://www.rfc-editor.org/rfc/rfc9001
 [7301]: https://www.rfc-editor.org/rfc/rfc7301

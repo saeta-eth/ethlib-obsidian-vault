@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-24"
 status: reviewed
 catalogue_family: I03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 builder_specs_commit: "fce64468a81a87892d7cb9b4858272bb3d010e50"
+builder_specs_correction_commit: "08036029e90021eabe01729d79a0c94b946c354c"
 relay_specs_commit: "a4e0a50d9d46bfe881fd74cc7e0db366371f4eed"
 tags:
   - ethlib
@@ -21,11 +22,12 @@ This ordering creates a trust and availability boundary that signature verificat
 
 ## Versions and reading scope
 
-This note fixes the official [Builder API][builder] and [Relay API][relay] repositories at the frontmatter commits.
+The recorded [Builder API][builder] and [Relay API][relay] snapshots provide the interface contracts.
 Both OpenAPI files identify their version as `dev`.
 The Builder API's Bellatrix Honest Validator document additionally labels itself work-in-progress.
 Reading covered Bellatrix containers, registration/signing/bidding/release clauses, validator bid/fallback rules, selected endpoint YAML, and referenced registration/primitive/payload schemas.
 It did not review complete later-fork actor rules or relay implementations.
+The pseudocode comparison below reads the affected Bellatrix functions at the later Builder API commit.
 
 The builder repository's Beacon API gitlink is `01e99a6530b22941f619bde525cbf8bb61991d42`; referenced schemas were read at that revision.
 The relay repository independently pins Beacon API `339eea96b41c787dad47765fc781303fb40aa886` and builder-specs `01487014ea047d2ed570920fb2284470f0b5dd30`.
@@ -111,11 +113,16 @@ Independently suppose a builder offers `25000000000000000` wei, or 0.025 ETH, th
 The relay endpoint explicitly says a new submission by the same builder key overwrites its previous submission even when less profitable.
 The stored amount in this conditional example is therefore 0.020 ETH; no source clause here makes the store retain the maximum, selects an auction winner, or establishes an actual transfer.
 
-## Source defects, code connections and limits
+## Bellatrix pseudocode corrections and EthLib connections
 
-The selected Bellatrix pseudocode has unresolved names and object-shape inconsistencies in registration and bid construction.
-Its validator `verify_bid_signature` references undefined `signed_registration`, and `process_bid` calls the verifier without asserting its return.
-These snippets must not be treated as a complete enforcing verifier; this note preserves their defects rather than silently repairing them.
+The earlier Bellatrix `process_registration` uses an undefined `pubkey` and passes the unwrapped message to the registration signature verifier.
+The corrected version reads the key from the registration message and verifies the signed wrapper. [Earlier registration][builder-registration-old], [corrected registration][builder-registration]
+
+The earlier `get_bid` refers to an undefined `payload` when constructing the header.
+The corrected version uses the `payload` parameter consistently. [Earlier bid construction][builder-construction-old], [corrected bid construction][builder-construction]
+
+The earlier validator computes the signing root from an undefined `signed_registration` and calls the bid signature verifier without asserting its result.
+The corrected validator computes the signing root from `signed_bid.message` and asserts that verification succeeds after the parent-hash and fee-recipient checks. [Earlier bid processing][validator-old], [corrected bid processing][validator-bid]
 
 At the recorded EthLib commit, [`processRegistration`][lean-registration] and [`processBid`][lean-bid] implement ordered checks, including refusal when signature verification returns false.
 [`builderDomain`][lean-domain] uses the configured genesis fork version and a zero genesis-validators root; that is not a claim that every network's genesis version is zero.
@@ -135,6 +142,12 @@ No BLS signing/verification, signing-root computation, valid payload, relay simu
 [validator]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/specs/bellatrix/validator.md#proposer-slashing
 [submit]: https://github.com/flashbots/relay-specs/blob/a4e0a50d9d46bfe881fd74cc7e0db366371f4eed/apis/relay/builder/blocks.yaml
 [v2]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/apis/builder/blinded_blocks_v2.yaml
+[builder-registration-old]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/specs/bellatrix/builder.md#process_registration
+[builder-registration]: https://github.com/ethereum/builder-specs/blob/08036029e90021eabe01729d79a0c94b946c354c/specs/bellatrix/builder.md#L212-L247
+[builder-construction-old]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/specs/bellatrix/builder.md#constructing-the-builderbid
+[builder-construction]: https://github.com/ethereum/builder-specs/blob/08036029e90021eabe01729d79a0c94b946c354c/specs/bellatrix/builder.md#L311-L332
+[validator-old]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/specs/bellatrix/validator.md#bid-processing
+[validator-bid]: https://github.com/ethereum/builder-specs/blob/08036029e90021eabe01729d79a0c94b946c354c/specs/bellatrix/validator.md#L141-L170
 [lean-bid]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi/Bid.lean#L119
 [lean-domain]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi.lean#L147
 [lean-unblind]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi.lean#L92
