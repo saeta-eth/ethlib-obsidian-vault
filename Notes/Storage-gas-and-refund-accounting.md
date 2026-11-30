@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: E03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
+eip_7778_comparison_commit: "b10b1fb797ca0432cd9892cb9b2f0ede8301bec0"
 tags:
   - ethlib
   - external-sources
@@ -140,6 +141,18 @@ Gross storage cost is 5,200 and the final counter is 2,800, before applying the 
 The clearing refund was removed when the slot stopped being zero.
 It cannot be retained alongside the later restore refund merely by counting every clear as an independent credit.
 
+## EIP-7778 separates block accounting from user settlement
+
+[EIP-7778][7778-later] is Last Call at the comparison revision.
+The gross gas used still reflects lower charges for warm storage access.
+For block gas-limit enforcement it subtracts none of the refund counter, including credits for restoring a slot to its original value.
+The [earlier revision][7778-earlier] excluded refunds from block accounting and also listed restoring the original value as a storage discount. The revised text makes the restore credit's treatment explicit.
+
+The proposal adds `max(tx_gas_used, calldata_floor_gas_cost)` to the block total.
+The user's gas spent is `max(tx_gas_used - gas_refund, calldata_floor_gas_cost)`.
+For example, assume 31,000 gas used before refunds, a 2,800 gas refund in user accounting, and a calldata floor of 29,000. The user pays for 29,000 gas and the transaction contributes 31,000 gas to the block total.
+These are separate illustrative inputs to EIP-7778's formulas. The London traces above use their own accounting rules.
+
 ## Scope rollback and EthLib connections
 
 EIP-2929 makes the accessed sets transaction-wide but requires rollback to their earlier state when an inner scope reverts.
@@ -158,13 +171,16 @@ Their later-fork branches are another reason to name the fork instead of present
 The selected source passages and cited definitions were read at their exact pins.
 The examples were derived by hand from the composed formulas.
 An independent source-model calculation reproduced both traces, the signed refund deltas, the assumed transaction cap, and sentry/no-op controls.
-No Lean build, proof replay, EVM execution, transaction simulation, or full later-amendment review was performed.
+Python 3.14.8 reproduced both results in the EIP-7778 arithmetic example from the two proposal formulas.
+No Lean build, proof replay, EVM execution, transaction simulation, or combined later-fork review was performed.
 
 [2200]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-2200.md#specification
 [2929]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-2929.md#sstore-changes
 [3529]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-3529.md#specification
 [1283]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-1283.md#specification
 [2930]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-2930.md#parameters
+[7778-earlier]: https://github.com/ethereum/EIPs/blob/d27448e08f60513856bbe228ea7ce04f156209dc/EIPS/eip-7778.md#gas-accounting-changes
+[7778-later]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7778.md#gas-accounting-changes
 [storage]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Evm/Instructions/Storage.lean#L99
 [original]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/State/Tracker.lean#L219
 [child]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Evm/Call/Child.lean#L76

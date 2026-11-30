@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: N07
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
+eip_7805_comparison_commit: "b10b1fb797ca0432cd9892cb9b2f0ede8301bec0"
 tags:
   - ethlib
   - external-sources
@@ -16,14 +17,15 @@ tags:
 # Enshrined PBS and inclusion-list obligations
 
 A payload commitment, a timely reveal, execution validity and a proposer payment establish different facts.
-An inclusion list adds another obligation, evaluated against a particular validator's collected lists and the payload's final execution state.
+An inclusion list adds another obligation, evaluated against a validator's collected lists and the specified point in payload processing.
 This note traces selected proposal rules without treating them as an activated, fully composed protocol.
 
 ## Sources and scope
 
 At the pinned EIPs snapshot, [EIP-7732][7732] is Last Call with deadline 2026-11-01 and declares dependency EIP-7685; [EIP-7805][7805] is Draft with no `requires` header.
 An elapsed deadline does not change the recorded status, and absence of that header does not remove textual dependencies.
-Reading covered EIP-7732's abstract, selected containers/constants, transition/fork-choice/P2P/actor summaries, payment/validation rationale and security qualifications, and the complete EIP-7805 text.
+Reading covered EIP-7732's abstract, selected containers/constants, transition/fork-choice/P2P/actor summaries, payment/validation rationale and security qualifications, and the complete original EIP-7805 text.
+The comparison reads the revised EIP-7805 actor, execution, Engine API, container and fork-choice sections.
 Linked consensus-specs changes were not read for this note; the proposal summaries do not establish every inherited check or exact wire schema.
 
 The [external Builder/Relay API note](Builder-relay-bids-and-payload-release-boundaries.md) concerns a separate interface and trust model.
@@ -79,9 +81,9 @@ This measures attesting balance, not a count of PTC votes.
 Pending payments of a slashed proposer are removed under the stated rule.
 Withdrawal queuing, deduction and execution-layer credit must still be distinguished; no transfer was executed here.
 
-## FOCIL freezes a local view before checking payload-end eligibility
+## Earlier FOCIL draft and its local view
 
-EIP-7805 describes its own timeline: validators freeze new-list storage at slot N's 9-second deadline, builders update payloads around 11 seconds, and attesters decide at slot N+1's 4-second deadline.
+The earlier EIP-7805 draft describes its own timeline: validators freeze new-list storage at slot N's 9-second deadline, builders update payloads around 11 seconds, and attesters decide at slot N+1's 4-second deadline.
 The builder timing is explicitly provisional pending tests/benchmarks.
 Late lists can still be forwarded, and equivocation evidence continues to be recorded until the attestation deadline.
 This is not automatically the 3-second attestation schedule calculated above.
@@ -113,25 +115,53 @@ The last outcome makes the consensus layer withhold its attestation under the pr
 It does not require forcing every listed transaction into every payload, executing T, or rechecking against its earlier mempool state.
 Builder construction may need repeated updates to its post-state, which the payload-construction discussion treats separately from this terminal-state check.
 
+## Revised FOCIL draft and its payload outcome
+
+The [revised EIP-7805][7805-revised] remains Draft and declares EIP-2718, EIP-7732 and EIP-8037 as dependencies.
+Validators store valid late lists arriving between the 9-second view freeze and the end of slot N, marking them untimely.
+The local inclusion check uses timely lists from members who did not equivocate for the same slot and dependent root.
+In the earlier arrival example, C's list is now stored as untimely, and B's list still supplies the constraint when A's two lists share that slot and root. [Roles and participants][7805-roles] · [Fork choice][7805-fork-choice]
+
+The builder's bid carries `inclusion_list_bits` for the valid lists it observed from members who did not equivocate.
+The proposer uses those bits to select a bid that covers its local view. Attesters evaluate the revealed payload against their own timely lists.
+At slot N+2, attesters choose the `EMPTY` branch of the previous slot's beacon block if its verified payload fails the inclusion check. The beacon block can still become canonical. [Roles and participants][7805-roles] · [Fork choice][7805-fork-choice]
+
+The execution-layer check runs after the last payload transaction and before withdrawals and post-execution system calls.
+It skips an already included transaction, a decoding failure or a type 3 transaction. For other candidates it applies pre-execution validity and checks both remaining gas capacities.
+Every candidate uses the same state and capacities. The check executes none of them. [Execution Layer][7805-execution]
+
+For example, suppose T is the only missing transaction, is not type 3, and passes decoding and pre-execution validation.
+Choose `tx.gas = 21000` below the applicable execution gas cap. With 30000 execution gas and 20000 state gas available, T fails the capacity check and `inclusionListSatisfied` is true.
+With 30000 execution gas and 21000 state gas available, T fits both capacities and `inclusionListSatisfied` is false. [Capacity checks][8037-transaction] · [Execution Layer][7805-execution]
+
+The draft's `engine_newPayloadV6` response gives the inclusion flag when payload status is `VALID` and null for other statuses. This replaces the historical draft's separate `INCLUSION_LIST_UNSATISFIED` status. [Engine API Changes][7805-engine]
+
 ## Composition questions and selected EthLib context
 
-EIP-7732 states high-level compatibility with fork-choice inclusion lists, but these summaries do not supply a complete joint transition.
-Their timing baselines differ, and both assign domain-type bytes `0x0C000000`: PTC attestation in EIP-7732 and IL committee signing in EIP-7805.
-This is a domain-allocation/composition question, not a demonstrated cross-message signature attack.
+The earlier EIP-7732 and EIP-7805 snapshots assign `0x0C000000` to PTC attestations and IL committee signing respectively.
+The revised EIP-7805 uses `0x10000000` for IL committee signing and gives its list a `dependent_root` field.
+The comparison covers the proposal text. The linked joint Heze transitions and networking rules remain outside its review scope. [Earlier FOCIL][7805] · [Revised FOCIL constants and containers][7805-containers]
 EIP-7732 also distinguishes in-protocol value from trusted payment promises elsewhere, while gossip bids must carry no execution payment.
 All worked bid amounts here use `execution_payment = 0`.
 
 At the pinned EthLib commit, [`canBuilderCoverBid`][lean-builder] checks minimum balance and pending obligations, and [`releasedPayments`][lean-payments] filters by an inclusive weight threshold.
 [`InclusionListStore.process`][lean-il] takes timeliness as an input and records differing lists as equivocation; counted entries can exclude untimely lists and equivocators.
-Its keys use `dependentRoot`, whereas EIP-7805's displayed container uses `inclusion_list_committee_root`; these schemas must not be substituted silently.
+Its keys use `dependentRoot`. The earlier EIP-7805 container uses `inclusion_list_committee_root`; the revised container uses `dependent_root`.
 These are selected definition observations, without whole-module, proof-coverage or source-agreement claims.
 
-Python checked the timing fractions, strict-majority boundaries, reservation/threshold arithmetic, conditional arrival policy and terminal-state cases.
+Python checked the timing fractions, strict-majority boundaries, reservation and weight arithmetic, and the conditional arrivals and capacity cases in both drafts.
 No block, state transition, payload execution, valid transaction/signature, P2P network, payment, Merkle/BLS verification, EthLib binding, Lean build or proof replay ran.
 A joint protocol interpretation requires a selected fork revision, reconciled timing/domains/schemas and explicit execution and network assumptions.
 
 [7732]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7732.md
 [7805]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7805.md
+[7805-revised]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md
+[7805-roles]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#roles-and-participants
+[7805-fork-choice]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#fork-choice-changes
+[7805-execution]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#execution-layer
+[7805-engine]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#engine-api-changes
+[7805-containers]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#beacon-chain-changes
+[8037-transaction]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-8037.md#transaction-validation
 [lean-builder]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Builders.lean#L110-L118
 [lean-payments]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Transition/BuilderPayments.lean#L34-L37
 [lean-il]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/InclusionList.lean#L58-L79

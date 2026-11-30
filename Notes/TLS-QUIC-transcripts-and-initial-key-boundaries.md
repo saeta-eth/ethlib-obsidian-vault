@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: W06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -144,9 +144,15 @@ At the pinned EthLib commit, [`initialSecrets` and `packetKeys`][keys] separate 
 Their types record the supported key and IV sizes.
 [`Transcript.append`][transcript] preserves complete received handshake bytes and handles the SHA-256 retry transcript; its framing checks do not authenticate the peer.
 [`finished`][finished] computes an expected Finished value, leaving comparison to its caller.
-These are selected helper observations, not a description or audit of every handshake step or proof.
+RFC 9846 §4 gives the TLS handshake header a one-byte type and an unsigned 24-bit body length.
+Its framing can represent a total of `2^24 + 3` bytes. RFC 9000 §7.5 separately requires at least 4,096 bytes of buffering for out-of-order CRYPTO data and permits more. [TLS framing][9846-framing] [QUIC buffering][9000-buffering]
+
+At the later EthLib revision, the handshake reader checks the encryption level before checking the size of one complete incoming message, including its header.
+A 65,536-byte message at the expected level passes the size check. At 65,537 bytes at the expected level, `readMessage_large` states that the result is `.error .cryptoBufferExceeded`.
+The 64 KiB per-message cap is EthLib's policy. Passing it still leaves the checks on the message bytes. [Handshake reader][handshake-size] [Size theorem][handshake-size-proof]
 
 Python `hashlib`/`hmac` reproduced the five published info encodings and all nine published secret/key/IV values in the control.
+Python also checked the framing length arithmetic and the two per-message size comparisons.
 No packet encryption, header protection, transcript/Finished vector, certificate validation, Peer-ID check, libp2p connection, EthLib binding, Lean build, or proof replay ran.
 
 [8446]: https://www.rfc-editor.org/rfc/rfc8446
@@ -159,3 +165,7 @@ No packet encryption, header protection, transcript/Finished vector, certificate
 [keys]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Quic/Keys.lean#L40
 [transcript]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Quic/Tls/Transcript.lean#L56
 [finished]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Quic/Tls.lean#L113
+[9846-framing]: https://www.rfc-editor.org/rfc/rfc9846.html#section-4
+[9000-buffering]: https://www.rfc-editor.org/rfc/rfc9000.html#section-7.5
+[handshake-size]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Networking/Quic/Tls/Handshake.lean#L381-L407
+[handshake-size-proof]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Networking/Proofs/Quic/Tls/Handshake.lean#L243-L248

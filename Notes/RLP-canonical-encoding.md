@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: S01
 ethlib_commit: "3df5b24641b4a251ed094af02c02d28a621b31c7"
@@ -120,10 +120,19 @@ At the later EthLib revision, `decodeItemsLoop` tracks open lists explicitly and
 The Python conversion keeps its open lists on the heap, and the encoder still recurses once per nested list. [Decoder][decode-later] [Implementation notes][stack-later]
 The statement of `decode_eq_ok_iff` retains the same condition for successful generic decoding. [Theorem][canonical-later]
 
+The bounded scalar reader now checks the byte count before converting a canonical byte string to a natural number.
+For a bound of `bits` bits, a byte string longer than `(bits + 7) / 8` with a nonzero first byte gives `scalarTooLong`.
+A leading zero still gives `leadingZeroInScalar`. The reader also checks the numeric bound `n < 2^bits` after conversion when the byte count fits. [Bounded reader][scalar-bounded] [Scalar canonicality][scalar-canonical]
+
+For example, `82 01 00` is a generic RLP byte string encoding the unbounded scalar 256.
+As a UInt8 field, its two-byte payload gives `scalarTooLong 2 8`. The byte string `82 00 01` gives `leadingZeroInScalar` for the same field despite its two-byte payload. [UInt8 codec][scalar-uint8]
+The theorem `Item.eq_scalar_of_toScalarBelow` states that success with `n` implies both the canonical scalar item and the bound `n < 2^bits`. [Bounded scalar theorem][scalar-bounded-proof]
+
 ## Review limits
 
 The listed external passages and relevant EthLib declarations were read.
 Python package `rlp` 4.1.0 reproduced the nested encoding, both 55/56-byte boundary cases, and the empty/scalar byte encodings, and rejected all seven listed malformed whole inputs.
+Python also checked the two UInt8 examples from their payload sizes, first bytes, and scalar values.
 No Lean build, proof replay, binding test, or client comparison was run.
 The worked bytes are source-derived calculations checked with a separate codec, not an imported test vector or evidence that EthLib passed them.
 Signed numbers, floating-point conventions, and each transaction type's complete schema are outside this note.
@@ -137,3 +146,7 @@ Signed numbers, floating-point conventions, and each transaction type's complete
 [decode-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Serialization/Rlp/Decode.lean#L150-L177
 [stack-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/SOUNDNESS.md#L8173-L8177
 [canonical-later]: https://github.com/ethereum/EthLib/blob/582d99ccd256fd394c919fd523160092712de6ac/EthLib/Serialization/Proofs/Rlp/Canonical.lean#L359-L360
+[scalar-bounded]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/Rlp/Codec.lean#L109-L128
+[scalar-canonical]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/Rlp/Scalar.lean#L21-L46
+[scalar-uint8]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/Rlp/Codec.lean#L150-L153
+[scalar-bounded-proof]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/Proofs/Rlp/Codec.lean#L120-L142

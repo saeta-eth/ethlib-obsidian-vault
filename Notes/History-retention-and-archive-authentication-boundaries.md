@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: I06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -9,6 +9,7 @@ e2store_formats_commit: "31cf6b577123bf1703eb3713f0b242f65fea806a"
 nimbus_e2store_commit: "613f4a9a50c9c4bd8568844eaffb3ac15d067e56"
 nimbus_framing_comparison_commit: "0abc0dd0fc0750a8875c49089d074f7d7197b62c"
 e2store_formats_comparison_commit: "923b1522f8970e9ebe939057d2a573aaf71b7f22"
+e2store_formats_profile_clarification_commit: "150150a61c8aef5b79adcee420e8e784d39aa595"
 tags:
   - ethlib
   - external-sources
@@ -27,7 +28,7 @@ Keep those questions separate when importing historical data or describing what 
 [EIP-4444][4444] is Draft and [EIP-7643][7643] is Stagnant at EIPs commit `8194528a2ee9a4893a398a5871c470ab0ac3b09a`.
 The [e2store-format repository][formats] is pinned at `31cf6b577123bf1703eb3713f0b242f65fea806a`.
 Its README links the [historical Nimbus base description][base] at `613f4a9a50c9c4bd8568844eaffb3ac15d067e56`.
-The comparisons below cover the [revised Nimbus header][base-revised], [SlotIndex word location][slotindex-revised], and [Era filename convention][era-revised].
+The comparisons below cover the [revised Nimbus header][base-revised], [SlotIndex word location][slotindex-revised], [Era filename root selection][era-later], and [Era1 total-difficulty encoding][era1-later].
 The repository README marks Era1 deprecated; this note uses it to explain historical execution archives, without selecting a replacement format.
 
 Reading covered complete EIP-4444, EIP-7643's definitions and security text, selected format/type descriptions, and the linked base framing/index sections.
@@ -116,21 +117,31 @@ EthLib states the layout explicitly in its module, against the format references
 
 The header-only sequence `22 32 00 00 00 00 01 00` advertises length `2^32` under the historical Nimbus layout.
 Under the revised header, the length is zero and the reserved field is 1, which violates the zero-reserved rule.
-The revised Nimbus Python illustration reads the four-byte length but omits the reserved field check. EthLib's selected `readHeader` returns `.error .reservedNotZero` for this header.
+The revised Nimbus Python illustration reads the four-byte length but omits the reserved field check.
+The historical EthLib reader returns `.error .reservedNotZero` for this header. The [later EthLib reader][lean-reader-later] reports both reserved bytes in the error, returning `.error (.reservedNotZero 1 0)`.
 The calculation uses only the eight header bytes. The small worked lengths have the same encoding under both descriptions. [Historical Nimbus text][base] · [Revised Nimbus text][base-revised]
 
 [Era1's BlockIndex prose][era1] gives its field order but leaves widths/sign and the phrase “index's location” less explicit than SlotIndex.
 The selected [`decodeEra1`][lean-era1] states its choices: SlotIndex-style eight-byte fields, signed offsets from the index-record start, and little-endian total difficulty.
-Those choices must not be silently attributed to every format description.
-The definition checks index positions, consecutive header numbers, internal parent/difficulty consistency, and the per-file accumulator.
+The [later Era1 description][era1-later] specifies 32 little-endian bytes for the total difficulty of the chain through the block.
+This agrees with the pinned EthLib [block decoder][lean-era1-block] for the width and byte order of the TotalDifficulty record.
+The later revision leaves the BlockIndex wording as it was.
+`decodeEra1` checks index positions, consecutive header numbers, internal parent/difficulty consistency, and the per-file accumulator.
 These observations do not establish canonical chain membership or replace execution validation.
 
 For beacon-era files, the format's extended verification starts from a well-known finalized checkpoint and checks state roots while traversing history.
 That trust anchor remains external to ordinary framing and decompression. [Verifying era files][era]
 
-The revised Era filename description takes the first four bytes of the SSZ hash-tree root of the last historical summary for a post-Capella era.
-The short root identifies the file by convention. The finalized checkpoint still supplies the trust anchor for verification. [Era filename revision][era-revised]
-Python checked the displayed bytes, signed offset and word location, both interpretations of the eight-byte header, and cutoff division.
+The [earlier Era filename revision][era-revised] described the choice between a historical root and a historical summary in terms of Capella.
+The [later revision][era-later] specifies the split using the length of `historical_roots` in the last state of the file.
+Era 0 uses `genesis_validators_root`. For a positive era `e`, let `h` be the length of `historical_roots`. If `e ≤ h`, select `historical_roots[e - 1]`. Otherwise take the SSZ hash-tree root of `historical_summaries[e - 1 - h]`.
+For example, with `h = 2`, era 2 uses stored root index 1 and era 3 uses summary index 0.
+
+The filename uses the first four bytes of the selected root, encoded as eight lowercase hex digits.
+For a file with multiple eras, the era number in the filename comes from the lowest era, and the root comes from the highest.
+The short root identifies the file by convention. The finalized checkpoint still supplies the trust anchor for verification. [Era filename convention][era-later]
+Python 3.14.8 checked the displayed bytes, signed offset and word location, both interpretations of the eight-byte header, and cutoff division.
+With `h = 2`, it also reproduced the indices for eras 2 and 3 from the two formulas.
 No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain replay, checkpoint validation, EthLib binding, Lean build, or proof replay ran.
 
 [4444]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-4444.md
@@ -141,8 +152,12 @@ No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain
 [slotindex]: https://github.com/eth-clients/e2store-format-specs/blob/31cf6b577123bf1703eb3713f0b242f65fea806a/types/0x6932.md
 [slotindex-revised]: https://github.com/eth-clients/e2store-format-specs/blob/923b1522f8970e9ebe939057d2a573aaf71b7f22/types/0x6932.md
 [era1]: https://github.com/eth-clients/e2store-format-specs/blob/31cf6b577123bf1703eb3713f0b242f65fea806a/formats/era1.md
+[era1-later]: https://github.com/eth-clients/e2store-format-specs/blob/150150a61c8aef5b79adcee420e8e784d39aa595/formats/era1.md#L20-L27
 [era]: https://github.com/eth-clients/e2store-format-specs/blob/31cf6b577123bf1703eb3713f0b242f65fea806a/formats/era.md#verifying-era-files
 [era-revised]: https://github.com/eth-clients/e2store-format-specs/blob/923b1522f8970e9ebe939057d2a573aaf71b7f22/formats/era.md#file-name
+[era-later]: https://github.com/eth-clients/e2store-format-specs/blob/150150a61c8aef5b79adcee420e8e784d39aa595/formats/era.md#file-name
+[lean-era1-block]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/History/Era1.lean#L199-L216
 [lean-framing]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Serialization/E2store.lean#L93
 [lean-reader]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Serialization/E2store.lean#L120-L129
+[lean-reader-later]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/E2store.lean#L103-L119
 [lean-era1]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/History/Era1.lean#L257

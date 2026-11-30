@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: E02
 ethlib_commit: "3df5b24641b4a251ed094af02c02d28a621b31c7"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
+gas_amendment_comparison_commit: "b10b1fb797ca0432cd9892cb9b2f0ede8301bec0"
 tags:
   - ethlib
   - external-sources
@@ -20,7 +21,8 @@ Transaction invalidity and the later proposals' failure before the first frame n
 
 ## Sources and applicability
 
-All EIP links below pin commit `8194528a2ee9a4893a398a5871c470ab0ac3b09a`.
+The baseline EIP passages pin commit `8194528a2ee9a4893a398a5871c470ab0ac3b09a`.
+The later pricing comparison reads the EIP-2780 and EIP-8037 passages linked at commit `b10b1fb797ca0432cd9892cb9b2f0ede8301bec0`. Both amendments are Last Call at that revision.
 The example uses the EIP-7702 baseline, without the later EIP-2780/EIP-8037 pricing changes.
 Document status does not establish network activation.
 
@@ -139,6 +141,12 @@ EIP-8037 correspondingly distinguishes restoring the frame's state-gas baseline 
 Its authorization charges refer to EIP-2780.
 The baseline trace above does not apply its prices or refill formulas.
 
+The [later EIP-2780 text][e2780-later] explicitly removes the EIP-7702 rule that adds the delegation target of `tx.to` to `accessed_addresses` at transaction start.
+Loading the target's code before the first frame then charges execution gas at `COLD_ACCOUNT_ACCESS` if the target is cold and `WARM_ACCESS` if it was warmed independently, for example by an access-list entry.
+
+For a non-create transaction with positive value and a nonexistent recipient, [EIP-2780's account-creation rule][e2780-new-account] charges `STATE_BYTES_PER_NEW_ACCOUNT × CPSB` in state gas before the first frame.
+The [later EIP-8037 pricing discussion][e8037-later] now describes this as a runtime state-gas charge as well. The earlier pricing discussion called the cost intrinsic. The earlier Transaction validation section already described it as a pre-execution runtime charge. [Earlier transaction validation][e8037-validation-old]
+
 ## EthLib definitions, theorems, and open interpretation
 
 At the recorded commit, [`applyAuthorization`][apply] and [`applyAuthorizations`][fold] implement recovery, warming, acceptance, and ordered processing.
@@ -165,6 +173,10 @@ No Lean build, proof check, execution test, signature-vector test, or network-ad
 [e161]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-161.md
 [e2780]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-2780.md#runtime-gas-costs
 [e8037]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-8037.md#gas-accounting-for-halts-and-reverts
+[e2780-later]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-2780.md#interactions-with-other-eips
+[e2780-new-account]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-2780.md#account-creation-and-access-charges
+[e8037-validation-old]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-8037.md#transaction-validation
+[e8037-later]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-8037.md#pricing-mismatch-with-respect-to-eth-transfers
 [apply]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Transactions/Authorization.lean#L211
 [fold]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Transactions/Authorization.lean#L237
 [nonce]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Proofs/Transactions/Authorization.lean#L471

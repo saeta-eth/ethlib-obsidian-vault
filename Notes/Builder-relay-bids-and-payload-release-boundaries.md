@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-11-30"
 status: reviewed
 catalogue_family: I03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -128,7 +128,13 @@ At the recorded EthLib commit, [`processRegistration`][lean-registration] and [`
 [`builderDomain`][lean-domain] uses the configured genesis fork version and a zero genesis-validators root; that is not a claim that every network's genesis version is zero.
 [`unblind`][lean-unblind] checks equality between the revealed payload's header and the blinded header.
 [`SubmissionStore.submit`][lean-store] models replacement for the same builder in its selected slot.
-These are selected definition observations, not end-to-end relay or proof-coverage findings.
+At the later EthLib revision, `SubmissionStore.submit` first checks the slot.
+It replaces the entry only if the supplied signature check accepts the BidTrace signing root under the trace's builder key.
+EthLib uses the Builder API application domain for registrations and bids. The pinned relay endpoint describes the signed message and replacement policy but leaves this admission check and domain choice unspecified. [Store update][lean-store-later] [Signing root][lean-store-signing] [Relay endpoint][submit]
+
+In the replacement example, `SubmissionStore.submit_overwrites` gives the 0.020 ETH entry if the request is for the store's slot and the verifier returns `.ok true`.
+When `verifyBuilderApiSignature` returns a result other than `.ok true`, `SubmissionStore.submit_of_not_signed` establishes that the store is unchanged.
+In that case the original 0.025 ETH entry remains. These theorems concern storage under the supplied verifier. [Store theorems][lean-store-proofs]
 
 Python checked the 84-byte layout, integer fields, wei arithmetic and conditional replacement.
 No BLS signing/verification, signing-root computation, valid payload, relay simulation, payment, auction, HTTP request, network, EthLib binding, Lean build or proof replay ran.
@@ -153,3 +159,6 @@ No BLS signing/verification, signing-root computation, valid payload, relay simu
 [lean-unblind]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi.lean#L92
 [lean-store]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/RelayApi.lean#L87
 [lean-registration]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi/Registration.lean#L105
+[lean-store-later]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Consensus/RelayApi.lean#L83-L105
+[lean-store-signing]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Consensus/BuilderApi.lean#L137-L168
+[lean-store-proofs]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Consensus/Proofs/RelayApi.lean#L35-L57
