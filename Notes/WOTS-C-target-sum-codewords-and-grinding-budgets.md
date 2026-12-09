@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: C14
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -20,6 +20,9 @@ A fixed digit sum prevents deriving another distinct codeword by walking every c
 Requiring a digest to have that sum also makes the signer search for an admissible digest.
 Counting such digests explains a retry cost under an explicit random-function assumption, but does not establish a forgery bound.
 This note separates those three claims.
+
+EthLib removed the shared WOTS code and proofs when it removed leanSPHINCS after leanXMSS.
+The selected Lean statements below refer to the historical EthLib snapshot. [EthLib WOTS removal][ethlib-wots-removal]
 
 ## Exact paper and reading scope
 
@@ -143,3 +146,4 @@ A probability or security interpretation of these counts requires an explicit en
 [incomparable]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Wots/TargetSum.lean#L88-L101
 [count]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Wots/TargetSum.lean#L198-L219
 [search]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Wots.lean#L37-L49
+[ethlib-wots-removal]: https://github.com/ethereum/EthLib/commit/037d772f68b8e61413f2e7972567362d26148eff

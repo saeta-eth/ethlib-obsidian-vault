@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: C13
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -18,6 +18,9 @@ tags:
 Stateless signing selects a few-time key from a message digest instead of allocating a fresh leaf with a persistent counter.
 That change removes an index-allocation obligation, but does not give every hash-signature variant the same parameters, encoding or security budget.
 Definitions and tests require an explicit scheme profile.
+
+EthLib removed its leanSPHINCS specification, proofs and bindings after the leanVM formalization moved to the [leanVM repository][leanvm].
+The Lean column and entry points below describe the historical EthLib snapshot. [EthLib leanSPHINCS removal][ethlib-sphincs-removal]
 
 ## Sources and their roles
 
@@ -142,3 +145,5 @@ Conformance or security claims require resolution of the design/profile differen
 [digest-proof]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Sphincs/Digest.lean#L39-L220
 [limit-code]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Sphincs/Constants.lean#L144-L152
 [sign-code]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Sphincs/Sign.lean#L96-L120
+[ethlib-sphincs-removal]: https://github.com/ethereum/EthLib/commit/037d772f68b8e61413f2e7972567362d26148eff
+[leanvm]: https://github.com/leanEthereum/leanVM

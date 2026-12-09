@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: C15
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -20,6 +20,9 @@ tags:
 A publicly checkable output is not automatically unpredictable, pseudorandom or fairly selected.
 These properties quantify over different keys, information and choices.
 Before using a verifiable random function in a protocol, state which property the application needs and which experiment establishes it.
+
+EthLib removed the hash-tree VRF specification and proofs cited below.
+The theorem statements describe its historical construction. [EthLib hash-tree VRF removal][ethlib-vrf-removal]
 
 ## Sources and exact reading
 
@@ -124,3 +127,4 @@ No VRF evaluation/proof, Keccak call, curve operation, oracle instantiation theo
 [unique]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Vrf/Verify.lean#L194
 [guess]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Vrf/Unpredictability.lean#L496
 [selection]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Vrf/Selection.lean#L282
+[ethlib-vrf-removal]: https://github.com/ethereum/EthLib/commit/10be6dabf5650feeab8569dd64f71b4c927cf935

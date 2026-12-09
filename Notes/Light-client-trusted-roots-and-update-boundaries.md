@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: N04
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 consensus_specs_commit: "834e40604ae4411e565bd6540da50b008b2496dc"
+altair_finality_comparison_commit: "bfc0d92d6f4e025a8c0e46269cee16bdf3ddd977"
 beacon_api_commit: "6bc8c7bde19d0499f88e67417419eb12331438f4"
 tags:
   - ethlib
@@ -29,6 +30,7 @@ Reading covered the Altair containers, branch/period/safety helpers, bootstrap, 
 The [Beacon API][api] is separately fixed at `6bc8c7bde19d0499f88e67417419eb12331438f4`, whose OpenAPI label is `Dev - Ethereum Proof-of-Stake Consensus Specification v1.7.0-beta.3`.
 Selected light-client endpoint and Altair schemas were read; their embedded consensus links point to v1.3.0, a different source version.
 Neither snapshot establishes network activation or compatibility across every later fork.
+The later comparison covers the Altair finality-branch check and its EthLib counterpart.
 The example uses Altair-form objects and mainnet preset numbers under a hypothetical fork schedule, not historical mainnet slots.
 
 ## Bootstrap binds a committee to an external anchor
@@ -61,10 +63,16 @@ If the next committee is unknown, the signature period must equal the store's fi
 If it is known, the signature period may also be the immediately following period; it cannot skip further.
 The update must additionally supply a newer attested header or the relevant missing next committee.
 
-A present finality branch binds the finalized header's root to the attested state; a present committee branch binds the next committee there.
+A present finality branch proves the finalized checkpoint leaf in the attested state. A present committee branch binds the next committee there.
 Absent branches require the corresponding default-zero objects.
-Genesis finality has a special zero-root convention, not the ordinary hash of an arbitrary slot-zero header.
 When a committee branch is present, already-known next-committee data must agree if the attested period is the store period.
+
+With a finality branch present, the [historical Altair rule][finality-earlier] tests for slot zero and requires the complete empty header in that case. It verifies the branch with the zero root as its leaf.
+The [later supporting Altair text][finality-later] selects the zero root by testing whether the whole finalized header is empty. For any other header, it checks header validity and hashes the beacon header for the branch leaf.
+Both revisions require the empty header when the finality branch is absent.
+
+For example, a nonempty finalized header at slot zero with a branch present fails the historical empty-header check.
+The later rule takes the ordinary header-validation and hashing path for that input, so a successful update still needs the branch and other checks to pass.
 
 The signature uses committee keys selected by the participation bits, taking the current or known-next committee according to the signature period.
 Its domain uses `DOMAIN_SYNC_COMMITTEE`, the fork version at `max(signature_slot, 1)-1`, and the supplied genesis-validators root.
@@ -121,14 +129,21 @@ At the recorded EthLib commit, [`initializeLightClientStore`][lean-init], [`vali
 [`processLightClientStoreForceUpdate`][lean-force] separately implements the timeout path.
 Their fork-aware layout checks cover a broader scope than the Altair example reviewed here; no whole-module correctness claim follows from these observations.
 
-Python checked slot order, period division, all four threshold rows, the unknown-next rejection condition and the stated rotation arithmetic.
+The [historical EthLib finality check][lean-finality-earlier] branches on the finalized slot.
+The [later check][lean-finality-later] compares the finalized header's SSZ value with the empty header for its preset and fork, as the revised supporting text does.
+
+Python checked slot order, period division, all four threshold rows, the unknown-next rejection condition and the stated rotation arithmetic. Python 3.14.8 also checked which branch the two rules select for an empty and a nonempty slot-zero header.
 No trusted-root acquisition, Merkle or BLS verification, SSZ root, bootstrap/update fixture, consensus/execution transition, RPC, network, EthLib binding, Lean build or proof replay ran.
 
 [sync]: https://github.com/ethereum/consensus-specs/blob/834e40604ae4411e565bd6540da50b008b2496dc/specs/altair/light-client/sync-protocol.md
+[finality-earlier]: https://github.com/ethereum/consensus-specs/blob/834e40604ae4411e565bd6540da50b008b2496dc/specs/altair/light-client/sync-protocol.md#L397-L413
+[finality-later]: https://github.com/ethereum/consensus-specs/blob/bfc0d92d6f4e025a8c0e46269cee16bdf3ddd977/specs/altair/light-client/sync-protocol.md#L437-L453
 [api]: https://github.com/ethereum/beacon-APIs/tree/6bc8c7bde19d0499f88e67417419eb12331438f4
 [bootstrap]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/apis/beacon/light_client/bootstrap.yaml
 [lean-init]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/LightClient/Sync.lean#L351
 [lean-validate]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/LightClient/Sync.lean#L454
+[lean-finality-earlier]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/LightClient/Sync.lean#L388-L406
+[lean-finality-later]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/LightClient/Sync.lean#L513-L537
 [lean-process]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/LightClient/Sync.lean#L554
 [lean-force]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/LightClient/Sync.lean#L529
 [7251]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7251.md#L580

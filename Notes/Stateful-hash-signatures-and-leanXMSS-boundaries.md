@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: C12
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -18,6 +18,9 @@ tags:
 A Merkle authentication path connects a one-time public key to a root; it does not make that key safe to reuse.
 The pinned leanXMSS design separates a pure signing operation from the caller's obligation to allocate leaf indices without reuse.
 This note explains that boundary with exact codeword positions and the full index range, without constructing a cryptographic forgery.
+
+EthLib removed its leanXMSS specification, proofs and bindings after the leanVM formalization moved to the [leanVM repository][leanvm].
+The selected Lean definitions and theorems below describe the historical EthLib snapshot. [EthLib leanXMSS removal][ethlib-xmss-removal]
 
 ## Sources and comparison limits
 
@@ -139,3 +142,5 @@ Applying the signature scheme requires a chosen scheme revision, a non-reusing s
 [lean-code]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Xmss/Encoding.lean#L51-L60
 [lean-incomparable]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Proofs/Xmss/Encoding.lean#L128-L134
 [lean-verify]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Xmss/Verify.lean#L106-L119
+[ethlib-xmss-removal]: https://github.com/ethereum/EthLib/commit/ad4e23432b2af68870a209b8db0d4cd15b3f0c43
+[leanvm]: https://github.com/leanEthereum/leanVM

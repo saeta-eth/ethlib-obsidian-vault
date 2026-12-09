@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: I06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -10,6 +10,7 @@ nimbus_e2store_commit: "613f4a9a50c9c4bd8568844eaffb3ac15d067e56"
 nimbus_framing_comparison_commit: "0abc0dd0fc0750a8875c49089d074f7d7197b62c"
 e2store_formats_comparison_commit: "923b1522f8970e9ebe939057d2a573aaf71b7f22"
 e2store_formats_profile_clarification_commit: "150150a61c8aef5b79adcee420e8e784d39aa595"
+e2store_era1_blockindex_commit: "d129f8a763d684770b0584715fa8ab444bd04ce2"
 tags:
   - ethlib
   - external-sources
@@ -28,7 +29,7 @@ Keep those questions separate when importing historical data or describing what 
 [EIP-4444][4444] is Draft and [EIP-7643][7643] is Stagnant at EIPs commit `8194528a2ee9a4893a398a5871c470ab0ac3b09a`.
 The [e2store-format repository][formats] is pinned at `31cf6b577123bf1703eb3713f0b242f65fea806a`.
 Its README links the [historical Nimbus base description][base] at `613f4a9a50c9c4bd8568844eaffb3ac15d067e56`.
-The comparisons below cover the [revised Nimbus header][base-revised], [SlotIndex word location][slotindex-revised], [Era filename root selection][era-later], and [Era1 total-difficulty encoding][era1-later].
+The comparisons below cover the [revised Nimbus header][base-revised], [SlotIndex word location][slotindex-revised], [Era filename root selection][era-later], [Era1 total-difficulty encoding][era1-later], and [Era1 BlockIndex][blockindex].
 The repository README marks Era1 deprecated; this note uses it to explain historical execution archives, without selecting a replacement format.
 
 Reading covered complete EIP-4444, EIP-7643's definitions and security text, selected format/type descriptions, and the linked base framing/index sections.
@@ -121,12 +122,15 @@ The revised Nimbus Python illustration reads the four-byte length but omits the 
 The historical EthLib reader returns `.error .reservedNotZero` for this header. The [later EthLib reader][lean-reader-later] reports both reserved bytes in the error, returning `.error (.reservedNotZero 1 0)`.
 The calculation uses only the eight header bytes. The small worked lengths have the same encoding under both descriptions. [Historical Nimbus text][base] · [Revised Nimbus text][base-revised]
 
-[Era1's BlockIndex prose][era1] gives its field order but leaves widths/sign and the phrase “index's location” less explicit than SlotIndex.
-The selected [`decodeEra1`][lean-era1] states its choices: SlotIndex-style eight-byte fields, signed offsets from the index-record start, and little-endian total difficulty.
-The [later Era1 description][era1-later] specifies 32 little-endian bytes for the total difficulty of the chain through the block.
-This agrees with the pinned EthLib [block decoder][lean-era1-block] for the width and byte order of the TotalDifficulty record.
-The later revision leaves the BlockIndex wording as it was.
-`decodeEra1` checks index positions, consecutive header numbers, internal parent/difficulty consistency, and the per-file accumulator.
+The [historical Era1 description][era1] gives the BlockIndex field order but leaves the field widths, signedness, and offset origin implicit.
+The [revised Era1 description][era1-offsets] says each offset points to a block's `CompressedHeader` record, the first entry of its block tuple.
+The [BlockIndex type description][blockindex] gives the first block number and count as little-endian `uint64` values, with each offset a little-endian `int64` relative to the start of the BlockIndex entry.
+BlockIndex is the last entry of the file, so those offsets are negative.
+For example, if the BlockIndex entry starts at byte 100 and a header starts at byte 8, the offset is −92, encoded as `a4 ff ff ff ff ff ff ff`.
+
+The selected [`decodeEra1`][lean-era1] already used that field layout and checked the same origin and destination.
+The [Era1 total-difficulty clarification][era1-later] specifies 32 little-endian bytes for the total difficulty of the chain through the block, agreeing with the pinned EthLib [block decoder][lean-era1-block] on width and byte order.
+`decodeEra1` also checks consecutive header numbers, internal parent/difficulty consistency, and the per-file accumulator.
 These observations do not establish canonical chain membership or replace execution validation.
 
 For beacon-era files, the format's extended verification starts from a well-known finalized checkpoint and checks state roots while traversing history.
@@ -141,7 +145,7 @@ The filename uses the first four bytes of the selected root, encoded as eight lo
 For a file with multiple eras, the era number in the filename comes from the lowest era, and the root comes from the highest.
 The short root identifies the file by convention. The finalized checkpoint still supplies the trust anchor for verification. [Era filename convention][era-later]
 Python 3.14.8 checked the displayed bytes, signed offset and word location, both interpretations of the eight-byte header, and cutoff division.
-With `h = 2`, it also reproduced the indices for eras 2 and 3 from the two formulas.
+With `h = 2`, it also reproduced the indices for eras 2 and 3 from the two formulas. It encoded and decoded the signed Era1 offset and checked where it points.
 No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain replay, checkpoint validation, EthLib binding, Lean build, or proof replay ran.
 
 [4444]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-4444.md
@@ -153,6 +157,8 @@ No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain
 [slotindex-revised]: https://github.com/eth-clients/e2store-format-specs/blob/923b1522f8970e9ebe939057d2a573aaf71b7f22/types/0x6932.md
 [era1]: https://github.com/eth-clients/e2store-format-specs/blob/31cf6b577123bf1703eb3713f0b242f65fea806a/formats/era1.md
 [era1-later]: https://github.com/eth-clients/e2store-format-specs/blob/150150a61c8aef5b79adcee420e8e784d39aa595/formats/era1.md#L20-L27
+[era1-offsets]: https://github.com/eth-clients/e2store-format-specs/blob/d129f8a763d684770b0584715fa8ab444bd04ce2/formats/era1.md#L33-L41
+[blockindex]: https://github.com/eth-clients/e2store-format-specs/blob/d129f8a763d684770b0584715fa8ab444bd04ce2/types/0x6632.md#blockindex
 [era]: https://github.com/eth-clients/e2store-format-specs/blob/31cf6b577123bf1703eb3713f0b242f65fea806a/formats/era.md#verifying-era-files
 [era-revised]: https://github.com/eth-clients/e2store-format-specs/blob/923b1522f8970e9ebe939057d2a573aaf71b7f22/formats/era.md#file-name
 [era-later]: https://github.com/eth-clients/e2store-format-specs/blob/150150a61c8aef5b79adcee420e8e784d39aa595/formats/era.md#file-name

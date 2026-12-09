@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: I05
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -138,6 +138,16 @@ It preserves an absent root as `none`, and gathers records from every entry for 
 It retains the held genesis validators root without comparing the file's root.
 The EIP identifies the chain but defines no explicit mismatch error; an integration still needs its chain-selection policy before treating merged history as appropriate for that chain.
 
+At the later EthLib revision, `importFile` still merges without comparing chain identifiers.
+The separate `Interchange.importChecked` compares the file's genesis validators root with the held root before merging.
+`importChecked_wrongChain` states that unequal roots yield a `wrongChain` error containing the held and supplied roots.
+`importChecked_eq_ok_iff` states that an import succeeds with a given result exactly when the roots match and that result is the minimal import from `importFile`. [Import definitions][import-checked] [Checked import theorems][import-checked-proofs]
+
+EthLib's local keystore importer applies the same chain test after successful keystore decryption and after checking that the key is inactive.
+For a successfully decrypted, inactive key, supplied history for another chain yields a per-key error and leaves the state unchanged.
+For a batch that returns `.ok` with parsed slashing history supplied in the request, unequal roots imply that the returned state equals the input state.
+The EIP's schema identifies the chain, and the Keymanager flow gives an error when history fails to load. The root comparison is EthLib's policy for that load step. [Import flow][keymanager-import] [Local import][keystore-import] [Batch theorem][keystore-chain-proof]
+
 The selected [import theorems][proofs] state that, if the resulting checker accepts a candidate after a sequence of imports, it meets the corresponding conditions of each input file, including the initial held file.
 Their statements permit repeated files and duplicate keys.
 This is conditional on checker acceptance and its record-level predicates, not a theorem authenticating arbitrary imported history or authorizing a signature.
@@ -153,3 +163,8 @@ Independent JSON and integer checks reproduced the fixture, widths, refusal case
 [parser]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/SlashingProtection.lean#L161-L228
 [import]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/SlashingProtection.lean#L416-L471
 [proofs]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Proofs/SlashingProtection.lean#L814-L857
+[import-checked]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/SlashingProtection.lean#L523-L564
+[import-checked-proofs]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/Proofs/SlashingProtection.lean#L1074-L1097
+[keymanager-import]: https://github.com/ethereum/keymanager-APIs/blob/e5aab3e3ac4b116a2b193000996e4645c8e1bd5f/flows/README.md#import
+[keystore-import]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/KeymanagerApi/LocalKeys.lean#L119-L146
+[keystore-chain-proof]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/Proofs/KeymanagerApi/LocalKeys.lean#L550-L566

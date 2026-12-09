@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: S03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
+eips_comparison_commit: "32f754e11941d58dc8768e84c05d4ba19a22b4c8"
 ssz_specs_commit: "4c2f08805080c6b4b12ede7bf48ad6a80229f4b1"
 tags:
   - ethlib
@@ -28,11 +29,12 @@ Stable field addresses let a verifier retain its addressing logic across compati
 | [EIP-8016, SSZ CompatibleUnion][8016] | Draft at that pin: complete compatibility, selector, serialization, Merkleization, and rationale text. |
 | [Executable SSZ specification][ssz] | Commit `4c2f0880…`: README and selected `container.py`, `layout.py`, `roots.py`, `trees.py`, `mixins.py`, `collections.py`, `union.py`, `paths.py`, and `gindex.py`. |
 
-All EIP links use `8194528a…`.
+The source table uses EIPs commit `8194528a…`.
 Status establishes neither adoption nor fork activation.
 The Python project's README identifies it as the official specification; its selected definitions give executable checks beside the EIP prose.
 EthLib is a peer specification, not independent normative authority for a protocol rule.
-A selector-width ambiguity between the prose and executable source is retained below rather than silently resolved.
+At the comparison revision, [EIP-7495][7495-later] and [EIP-7916][7916-later] are Last Call with a 31 December 2026 deadline.
+[EIP-8016][8016-later] remains Draft and clarifies the width of the Merkleization selector.
 The [earlier SSZ note](SSZ-offsets-roots-and-branches.md) covers bounded lists and ordinary container offsets.
 
 ## Two schemas, one zero leaf
@@ -149,11 +151,16 @@ The selected option occupies the left child beneath the union root, opposite its
 Wrapping an existing type therefore adds an edge and changes its previous direct addresses.
 EIP-8016 explicitly warns that introducing a compatible-union wrapper is not backwards compatible; adding compatible options to an existing wrapper is a different operation.
 
-One Merkleization detail remains unresolved here.
-EIP-8016 describes the selector operand as `uint8` serialization in `hash(root, selector)`; a literal one-byte reading gives a 33-byte hash preimage.
-The executable [`selector_word`][mixins] explicitly zero-extends it to 32 bytes, giving a 64-byte preimage, and documents that distinction.
-This note supplies no union-root vector or claim that those readings agree.
-The container-root example does not depend on choosing between them.
+The earlier EIP-8016 describes the selector operand in the hash as a serialized `uint8`, which read literally gives a 33-byte preimage.
+The revised Merkleization rule uses a 32-byte little-endian `uint256` selector concatenated after the selected value's root. That matches the executable [`selector_word`][mixins] at the recorded pin. [Earlier EIP-8016][8016] · [Revised Merkleization][8016-later]
+
+For option A, the serialized prefix is still the single byte `01`. The root uses `H(root_A, 01 || zero_bytes(31))`, giving:
+
+```text
+5df20736b742bde0465ed2b7acf3ffe8369538a4521e4ebac291b6a85d9e0c69
+```
+
+The comparison applies to the selector's hash input. The container-root and branch calculations above use their own unchanged layout mix-in.
 
 ## EthLib observations and checks
 
@@ -166,11 +173,14 @@ These are readings of definitions, not a full compatibility theorem review.
 An independent calculation also reproduced the displayed example values.
 The standalone calculation checked both roots, both index-41 branches, and rejection of the old branch against the new root.
 It did not execute the official Python package, EthLib, a generated fixture suite, or Lean proofs.
-These checks do not cover nested schema changes or every compatibility-rule pair, and they leave the selector-width source boundary unresolved.
+Python also computed the displayed union root from the revised 64-byte preimage. The examples cover these two layouts and omit nested schema changes and other compatibility-rule pairs.
 
 [7495]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7495.md
 [7916]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7916.md
 [8016]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-8016.md
+[7495-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7495.md
+[7916-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7916.md
+[8016-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-8016.md#merkleization
 [ssz]: https://github.com/ethereum/ssz-specs/tree/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1
 [gindex]: https://github.com/ethereum/ssz-specs/blob/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1/src/ssz/gindex.py#L89-L119
 [mixins]: https://github.com/ethereum/ssz-specs/blob/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1/src/ssz/mixins.py#L51-L70

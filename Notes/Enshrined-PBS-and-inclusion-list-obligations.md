@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: N07
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 eip_7805_comparison_commit: "b10b1fb797ca0432cd9892cb9b2f0ede8301bec0"
+eip_7805_payload_size_commit: "32f754e11941d58dc8768e84c05d4ba19a22b4c8"
 tags:
   - ethlib
   - external-sources
@@ -25,7 +26,8 @@ This note traces selected proposal rules without treating them as an activated, 
 At the pinned EIPs snapshot, [EIP-7732][7732] is Last Call with deadline 2026-11-01 and declares dependency EIP-7685; [EIP-7805][7805] is Draft with no `requires` header.
 An elapsed deadline does not change the recorded status, and absence of that header does not remove textual dependencies.
 Reading covered EIP-7732's abstract, selected containers/constants, transition/fork-choice/P2P/actor summaries, payment/validation rationale and security qualifications, and the complete original EIP-7805 text.
-The comparison reads the revised EIP-7805 actor, execution, Engine API, container and fork-choice sections.
+The first comparison reads the EIP-7805 actor, execution, Engine API, container and fork-choice sections at commit `b10b1fb7…`.
+The later comparison reads the additional execution-layer and Engine API changes and the payload-size analysis at `32f754e1…`.
 Linked consensus-specs changes were not read for this note; the proposal summaries do not establish every inherited check or exact wire schema.
 
 The [external Builder/Relay API note](Builder-relay-bids-and-payload-release-boundaries.md) concerns a separate interface and trust model.
@@ -115,7 +117,7 @@ The last outcome makes the consensus layer withhold its attestation under the pr
 It does not require forcing every listed transaction into every payload, executing T, or rechecking against its earlier mempool state.
 Builder construction may need repeated updates to its post-state, which the payload-construction discussion treats separately from this terminal-state check.
 
-## Revised FOCIL draft and its payload outcome
+## FOCIL draft b10b1fb7 and its payload outcome
 
 The [revised EIP-7805][7805-revised] remains Draft and declares EIP-2718, EIP-7732 and EIP-8037 as dependencies.
 Validators store valid late lists arriving between the 9-second view freeze and the end of slot N, marking them untimely.
@@ -136,6 +138,24 @@ With 30000 execution gas and 21000 state gas available, T fits both capacities a
 
 The draft's `engine_newPayloadV6` response gives the inclusion flag when payload status is `VALID` and null for other statuses. This replaces the historical draft's separate `INCLUSION_LIST_UNSATISFIED` status. [Engine API Changes][7805-engine]
 
+## FOCIL draft 32f754e1 checks remaining payload bytes
+
+The [later draft][7805-later] stays Draft and adds EIP-7685, EIP-7928 and EIP-7934 to Requires.
+The check skips a missing inclusion-list transaction that fails canonical EIP-2718 decoding.
+The check skips type 3 transactions, transactions with nonempty `blob_versioned_hashes`, and EIP-8141 frame transactions.
+`engine_getInclusionListV1` should omit those transaction classes. The `engine_newPayloadV6` inclusion flag keeps its earlier meaning. [Execution Layer][7805-later-el] · [Engine API Changes][7805-later-engine]
+
+Gas and state checks use the state and counters just after the last transaction.
+The size check uses the complete payload, including access-list and request bytes produced by withdrawals and post-execution system calls.
+The draft's `payload_size(B)` adds each encoded transaction's byte length plus 4 framing bytes, the encoded block access list's length, and the lengths of execution requests whose encoded length exceeds one byte.
+It checks `payload_size(B) + len(T) + 4 <= MAX_IL_PAYLOAD_SIZE` for a missing transaction T that passes the earlier checks.
+The limit is `8,388,608 - 4,096 = 8,384,512` bytes, using EIP-7934's computed RLP block limit. Each candidate is checked against the same fixed inputs. [Execution Layer][7805-later-el] · [EIP-7934 block size cap][7934-limit]
+
+Suppose T is the only missing transaction, passes the earlier checks, and `payload_size(B) = 8,384,408`.
+At an encoded length of 100 bytes it fits exactly, so `inclusionListSatisfied` is false.
+At 101 bytes it exceeds the limit by one, so the flag is true.
+The example stipulates the byte lengths and the valid completed payload. It does not construct an encoded block or test the draft's gas-dependent rationale for bounding added bytes. [Payload Size][7805-later-size]
+
 ## Composition questions and selected EthLib context
 
 The earlier EIP-7732 and EIP-7805 snapshots assign `0x0C000000` to PTC attestations and IL committee signing respectively.
@@ -149,7 +169,7 @@ At the pinned EthLib commit, [`canBuilderCoverBid`][lean-builder] checks minimum
 Its keys use `dependentRoot`. The earlier EIP-7805 container uses `inclusion_list_committee_root`; the revised container uses `dependent_root`.
 These are selected definition observations, without whole-module, proof-coverage or source-agreement claims.
 
-Python checked the timing fractions, strict-majority boundaries, reservation and weight arithmetic, and the conditional arrivals and capacity cases in both drafts.
+Python checked the timing fractions, strict-majority boundaries, reservation and weight arithmetic, conditional arrivals, and the gas and byte-capacity examples.
 No block, state transition, payload execution, valid transaction/signature, P2P network, payment, Merkle/BLS verification, EthLib binding, Lean build or proof replay ran.
 A joint protocol interpretation requires a selected fork revision, reconciled timing/domains/schemas and explicit execution and network assumptions.
 
@@ -162,6 +182,11 @@ A joint protocol interpretation requires a selected fork revision, reconciled ti
 [7805-engine]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#engine-api-changes
 [7805-containers]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-7805.md#beacon-chain-changes
 [8037-transaction]: https://github.com/ethereum/EIPs/blob/b10b1fb797ca0432cd9892cb9b2f0ede8301bec0/EIPS/eip-8037.md#transaction-validation
+[7805-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7805.md
+[7805-later-el]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7805.md#execution-layer
+[7805-later-engine]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7805.md#engine-api-changes
+[7805-later-size]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7805.md#payload-size
+[7934-limit]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7934.md#block-size-cap
 [lean-builder]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Builders.lean#L110-L118
 [lean-payments]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Transition/BuilderPayments.lean#L34-L37
 [lean-il]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/InclusionList.lean#L58-L79

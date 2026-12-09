@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-08"
 status: reviewed
 catalogue_family: W07
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 libp2p_commit: "c750236de43cd8b246a824b377dfdb26bae686db"
 libp2p_flood_publishing_commit: "1a084b699d9d424ca7027edf350cf4184cd6f5bd"
+libp2p_scoring_comparison_commit: "5f432e114507f910297e3c1093c0b9e0eed9a1f6"
 tags:
   - ethlib
   - external-sources
@@ -21,7 +22,7 @@ Neither cache state establishes application validity, and accepting a message do
 
 ## Sources and the three decisions
 
-The main comparison uses the recorded libp2p commit, with a later correction for flood publishing.
+The main comparison uses the recorded libp2p commit, with later source comparisons for flood publishing, peer exchange, and score components.
 The [v1.0 specification][v10] identifies itself as 3A, Recommendation, Active, revision r2 (2020-03-12).
 The [v1.1 extension][v11] identifies itself as 2A, Candidate Recommendation, Active, revision r8 (2021-12-14), and extends v1.0 with backward-compatible changes.
 The [general PubSub interface][pubsub] is 3A, Recommendation, Active, revision r3 (2020-09-25).
@@ -107,6 +108,14 @@ The corrected passage makes the inclusive boundary explicit. [Earlier Flood Publ
 For example, at a publish threshold of −10, a connected topic peer with score −10 passes this check and one with score −11 fails it.
 The mesh rule above still prunes negative-scoring peers from meshes.
 
+The [revised Peer Exchange threshold][px-later] permits accepting peer information from a `PRUNE` sender whose score is at least `AcceptPXThreshold`. The [earlier threshold prose][px-earlier] required a score above it. The [earlier parameter table][px-parameters-earlier] already says to ignore scores below the threshold.
+For example, with threshold 100, a sender at 100 now passes this score check and one at 99 fails it. This check concerns the sender's score. The source separately requires that only peers with nonnegative scores be exchanged.
+
+The [revised score description][score-later] states that pruning a peer with an active delivery deficit adds the square of that deficit to the topic's P₃b counter, as the pseudocode already did.
+With an active deficit of 2, the increment is 4. The earlier prose described the unsquared deficit and mentioned pruning with a negative score.
+For the global P₇ component, the new prose gives `max(counter - BehaviourPenaltyThreshold, 0)²` before weighting. At threshold 2, counter values of 2 and 3 yield 0 and 1 respectively.
+An optional counter increment for early regrafting can therefore leave P₇ at zero.
+
 ## Limited EthLib connections and checks
 
 At the recorded EthLib commit, [ValidationResult][lean-validation] represents the three outcomes and short-circuits composed checks after Ignore or Reject.
@@ -117,8 +126,12 @@ That insertion order is an observed local choice, not a conclusion imposed on al
 [heartbeat][lean-heartbeat] constructs gossip before shifting its message cache and expiring seen entries.
 EthLib's selected [parameter definition][lean-parameters] uses six retained windows and a 700-ms interval, so the five-window example above deliberately follows the generic source defaults instead.
 
+At EthLib commit `c8e3e7c805d18562d7a5c0f70a011bab1a81594b`, [`acceptsPX`][lean-px-later] uses the inclusive score comparison.
+The [deficit][lean-deficit-later] applies only after the mesh activation time and below the delivery threshold. [`prune`][lean-prune-later] uses the previous counters to add its square to the topic counter and clears the mesh entry time.
+[`p7`][lean-p7-later] returns zero at or below `behaviourPenaltyThreshold` and the square of the excess above it.
+
 A separate Python list-window calculation reproduced all six table rows, including three pre-shift advertisement opportunities and payload eviction at heartbeat 5.
-It did not execute EthLib or model a network.
+Python 3.14.8 also checked the inclusive score boundaries and the two penalty calculations. The checks use the cited formulas and the example inputs above.
 The selected source passages and this example do not establish topic-specific Ethereum rules, score tuning, adversarial resilience, eventual delivery, or a complete implementation.
 No client, binding, Lean build or proof replay ran for this note.
 
@@ -133,8 +146,16 @@ No client, binding, Lean build or proof replay ran for this note.
 [flood-old]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#flood-publishing
 [scoring]: https://github.com/libp2p/specs/blob/c750236de43cd8b246a824b377dfdb26bae686db/pubsub/gossipsub/gossipsub-v1.1.md#peer-scoring
 [flood]: https://github.com/libp2p/specs/blob/1a084b699d9d424ca7027edf350cf4184cd6f5bd/pubsub/gossipsub/gossipsub-v1.1.md#flood-publishing
+[px-earlier]: https://github.com/libp2p/specs/blob/1a084b699d9d424ca7027edf350cf4184cd6f5bd/pubsub/gossipsub/gossipsub-v1.1.md#score-thresholds
+[px-parameters-earlier]: https://github.com/libp2p/specs/blob/1a084b699d9d424ca7027edf350cf4184cd6f5bd/pubsub/gossipsub/gossipsub-v1.1.md#overview-of-new-parameters
+[px-later]: https://github.com/libp2p/specs/blob/5f432e114507f910297e3c1093c0b9e0eed9a1f6/pubsub/gossipsub/gossipsub-v1.1.md#score-thresholds
+[score-later]: https://github.com/libp2p/specs/blob/5f432e114507f910297e3c1093c0b9e0eed9a1f6/pubsub/gossipsub/gossipsub-v1.1.md#the-score-function
 [lean-validation]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Validation.lean#L29-L61
 [lean-cache]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Cache.lean#L37-L91
 [lean-receive]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Router.lean#L217-L231
 [lean-heartbeat]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Router.lean#L624-L646
 [lean-parameters]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Gossip/Parameters.lean#L62-L71
+[lean-px-later]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Networking/Gossip/Score.lean#L313-L316
+[lean-deficit-later]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Networking/Gossip/Score.lean#L151-L170
+[lean-prune-later]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Networking/Gossip/Score.lean#L247-L253
+[lean-p7-later]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Networking/Gossip/Score.lean#L197-L202
