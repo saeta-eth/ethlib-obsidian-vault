@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: C12
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -28,6 +28,9 @@ The scheme source is the [leanXMSS specification draft][design] at leanVM commit
 The complete self-contained `main.tex` and its referenced `refs.bib` were retrieved at that pin.
 Reading covered Overview, Hashing and parameters, WOTS+C, Trees, The scheme, and the Security statement, Using a key and Quantum security paragraphs.
 The tightness calculations, threshold-signing sketch and underlying security proofs were not audited.
+
+The [leanVM README for the later aggregation profile][leanvm-xmss-pin] links to the [independent lean-xmss specification repository at commit `58a2b864`][xmss-successor].
+The worked layout and security statement below describe the historical draft at its recorded pin.
 
 [RFC 8391][rfc] is an Informational RFC from May 2018, used here for comparison, not authority for the leanXMSS variant.
 Selected reading covered §1.1, WOTS+ chains/signing/verification in §§3.1.2–3.1.6, and XMSS state/signing/path verification in §§4.1.3 and 4.1.9–4.1.10.
@@ -144,3 +147,5 @@ Applying the signature scheme requires a chosen scheme revision, a non-reusing s
 [lean-verify]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Xmss/Verify.lean#L106-L119
 [ethlib-xmss-removal]: https://github.com/ethereum/EthLib/commit/ad4e23432b2af68870a209b8db0d4cd15b3f0c43
 [leanvm]: https://github.com/leanEthereum/leanVM
+[leanvm-xmss-pin]: https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/README.md#leanxmss-aggregation
+[xmss-successor]: https://github.com/ethereum/lean-xmss/tree/58a2b86475946f5d0bce7545176193f5cce332e5

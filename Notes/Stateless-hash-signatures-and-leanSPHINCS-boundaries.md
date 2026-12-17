@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: C13
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -33,6 +33,10 @@ Its title is *Exploring leanSphincs*, and its opening warns that it is mostly AI
 Reading covered §1, the selected Lifetimes statement, and the FORS comparison in *The few-time signature: a two-level WOTS forest*.
 The threshold, hardware-wallet and underlying security-proof material was not audited.
 This exploratory document and the observed Lean profile require explicit reconciliation before their claims can be combined.
+
+The [later sphincs.art README][sphincs-website] points to the independent lean-sphincs repository.
+The [leanVM README for the later aggregation profile][leanvm-sphincs-pin] links to that [specification repository at commit `27c690a4`][sphincs-successor].
+The worked layouts below describe the historical draft and EthLib profile at their recorded pins.
 
 ## What FORS and the hypertree authenticate
 
@@ -147,3 +151,6 @@ Conformance or security claims require resolution of the design/profile differen
 [sign-code]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Sphincs/Sign.lean#L96-L120
 [ethlib-sphincs-removal]: https://github.com/ethereum/EthLib/commit/037d772f68b8e61413f2e7972567362d26148eff
 [leanvm]: https://github.com/leanEthereum/leanVM
+[sphincs-website]: https://github.com/TomWambsgans/sphincs.art/blob/7d16e094b116bbf30878a6f5129cd5607d87df66/README.md
+[leanvm-sphincs-pin]: https://github.com/leanEthereum/leanVM/blob/1dc254984ed1ec6e8256bced8fe210871df777e2/README.md#leansphincs-aggregation
+[sphincs-successor]: https://github.com/ethereum/lean-sphincs/tree/27c690a43fef4df2077002ab50bbbd0fd5c79f49

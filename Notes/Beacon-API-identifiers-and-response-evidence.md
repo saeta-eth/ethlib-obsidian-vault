@@ -1,10 +1,11 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: I02
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 beacon_api_commit: "6bc8c7bde19d0499f88e67417419eb12331438f4"
+beacon_api_optimism_comparison_commit: "64763d44e4ed09eef432c5b94d9688a444064b13"
 tags:
   - ethlib
   - external-sources
@@ -24,7 +25,7 @@ This note uses the official [Beacon API repository][api] at commit `6bc8c7bde19d
 Its OpenAPI label is `Dev - Ethereum Proof-of-Stake Consensus Specification v1.7.0-beta.3`, and its schemas assume the mainnet preset.
 Neither that label nor a listed fork name establishes deployed support or network activation.
 
-Reading covered StateId/BlockId parameters, state/block-root operations, V2 block retrieval, auxiliary fork/finality operations, and selected shared types and headers.
+Reading covered StateId/BlockId parameters, state/block-root operations, V2 block retrieval, auxiliary fork/finality operations, and selected shared types and headers. The later comparison reads the Gloas addition to the shared optimistic flag.
 All fork-specific block schemas, consensus transitions, light-client verification, and server implementations remain outside this reading.
 No coverage or implementation-gap claim is made at the recorded EthLib revision.
 
@@ -96,6 +97,15 @@ The shared primitive description discusses assuming false when `execution_optimi
 Those generic fallback descriptions do not remove this selected operation's explicit required fields.
 A compatibility consumer can choose a fallback policy, but must distinguish it from conformance to the selected response schema.
 
+From Gloas, the [revised shared primitive][gloas-optimism] takes `is_optimistic` from the fork-choice node resolved by the request.
+A block, header or state uses `(root, PENDING)`, which reflects the payload the block builds on.
+An execution payload envelope or its sidecars use `(root, FULL)`, which reflects the block's own payload. Sidecars served before envelope import report `true`.
+A response derived from the head uses `get_head(store)`.
+
+For example, suppose `(root, PENDING)` is nonoptimistic and `(root, FULL)` is optimistic.
+Once the envelope is imported, a block response at that root reports `false` and an envelope response at the same root reports `true`.
+The equal root identifies the same beacon block while the flags describe different payloads.
+
 On a successful root-identified state lookup, the operation says the returned root equals that identifier.
 Equality alone therefore does not prove to the caller that the underlying state was recomputed or independently authenticated.
 Likewise, repeated `head` calls do not promise one immutable snapshot: the selector is relative to the node's view when resolved.
@@ -134,7 +144,7 @@ The constructed exchange does not specify how a consumer handles mutable aliases
 If finality verification is required, it also needs an independently justified checkpoint/update-verification procedure; a server boolean alone supplies none.
 No such consensus procedure or deployment policy is selected here.
 
-Python checked the constructed JSON, required boolean/root fields, 32-byte root pattern, uppercase acceptance, and short/missing-prefix controls.
+Python 3.14.8 checked the constructed JSON, required boolean/root fields, 32-byte root pattern, uppercase acceptance, and short/missing-prefix controls. It also checked the flags selected by the conditional Gloas example.
 The identifier table checks only its displayed cases, not a complete parameter parser.
 No RPC, BeaconState, SSZ serialization/hash, signature, fork-choice transition, EthLib binding, Lean build, or proof replay ran.
 
@@ -142,5 +152,6 @@ No RPC, BeaconState, SSZ serialization/hash, signature, fork-choice transition, 
 [root-spec]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/beacon-node-oapi.yaml
 [identifiers]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/params/index.yaml
 [primitives]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/types/primitive.yaml
+[gloas-optimism]: https://github.com/ethereum/beacon-APIs/blob/64763d44e4ed09eef432c5b94d9688a444064b13/types/primitive.yaml#L53-L62
 [state-root]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/apis/beacon/states/root.yaml
 [block]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/apis/beacon/blocks/block.v2.yaml

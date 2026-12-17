@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: C03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -8,6 +8,7 @@ fips197_version: "Updated 2023-05-09"
 fips197_sha256: "62c86eb567f13edb8f71826e985da870b04ef6381634f303cdb16e84d47becd1"
 sp800_38a_version: "December 2001"
 sp800_38a_sha256: "66821162de1e7130c5fb5eedb22140d8d6d013ec51af4550bb095c2a9481a00e"
+sp800_38a_r1_ipd_sha256: "022ac2653c0c74ec7fe0d2c57e58df4386f90414c501df5496a33c56bec2bf3f"
 sp800_38d_version: "November 2007"
 sp800_38d_sha256: "d99f3921ccebca049e7522426553aba071dae14ec3d5b6041e8c111a6cb57bba"
 tags:
@@ -32,10 +33,14 @@ These operations establish different facts, and their counter or IV obligations 
 | [SP 800-38D, GCM and GMAC][gcm-source] | November 2007: §§5.2.1–5.2.2, algorithms in §7, §8's uniqueness requirement, and opening authentication-assurance discussion in Appendix B. |
 
 NIST's [FIPS publication page][fips-page] says the 2023 update makes no technical changes to AES.
-Revision planning is separate from those algorithm editions.
-As checked on 2026-11-17, NIST's [38A revision decision][ctr-plan] identifies IV/counter clarification and authentication guidance as goals.
+NIST's [38A revision decision][ctr-plan] identified IV and counter clarification and authentication guidance as goals.
+The [initial public draft of SP 800-38A Rev. 1][ctr-draft-page] was published on 9 December 2026, with comments due 29 January 2027.
+
+The [draft text][ctr-draft] §1 explicitly limits the specified modes to confidentiality. Section 3.4 and Appendix B keep the requirement that CTR counter blocks be distinct across all messages under one key.
+Appendix B.2 gives zero as one possible initial counter in its sequential-message example. That example advances the previous message's final counter once to get the next initial counter and bounds the total block count by the incremented field's capacity.
+Appendix H records removal of the old AES example-vector appendix. The worked control below uses the December 2001 final edition's F.5.1.
 The [June 2026 GCM pre-draft notice][gcm-plan] explicitly says no draft document is available and proposes removing support for tags below 96 bits.
-Those plans do not silently amend the 2007 rules used below.
+The GCM calculations below use the November 2007 final edition.
 This reading does not assess the complete cryptanalysis, validation requirements or every subsequent proposal.
 
 ## The AES block is always 16 bytes
@@ -145,13 +150,14 @@ Its last block may contain fewer than 16 whole bytes.
 It does not implement arbitrary bit-length messages or retain counter history.
 
 [`Gcm.checkLengths`][lean-lengths] accepts tags of 12–16 bytes and explicitly rejects the 4- and 8-byte short-tag cases.
-This is an implementation's supported profile within the fixed edition, separate from NIST's revision plans.
+This is the implementation's supported GCM profile for the November 2007 edition.
 [`encrypt` and `decrypt`][lean-gcm] return ciphertext/tag or plaintext/error, but do not remember IV use or a fixed tag length associated with a key.
 The caller must preserve those wider invariants.
 The module explicitly makes no constant-time claim, including its tag comparison.
 
 PyCryptodome 3.23.0 reproduced all four published CTR blocks, the first counter's AES output, the derived 17-byte case and its bit alteration.
 It also calculated the separate GCM example and its three rejection cases.
+OpenSSL 4.0.3 also reproduced the four published CTR blocks and the 17-byte derivative using the published test key and initial counter.
 No EthLib binding, Lean build, proof replay, complete protocol integration or security reduction ran.
 
 [fips]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf
@@ -159,6 +165,8 @@ No EthLib binding, Lean build, proof replay, complete protocol integration or se
 [ctr-source]: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf
 [gcm-source]: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf
 [ctr-plan]: https://csrc.nist.gov/news/2023/decision-to-revise-nist-sp-800-38a
+[ctr-draft-page]: https://csrc.nist.gov/pubs/sp/800/38/a/r1/ipd
+[ctr-draft]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-38Ar1.ipd.pdf
 [gcm-plan]: https://csrc.nist.gov/pubs/sp/800/38/d/r1/2prd
 [lean-block]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Aes/Block.lean#L307
 [lean-ctr]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Aes/Ctr.lean#L70

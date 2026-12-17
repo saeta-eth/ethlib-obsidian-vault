@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: S03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 eips_comparison_commit: "32f754e11941d58dc8768e84c05d4ba19a22b4c8"
+eips_chunk_hash_comparison_commit: "03339b653f312e688e106058f2fbffacfde95839"
 ssz_specs_commit: "4c2f08805080c6b4b12ede7bf48ad6a80229f4b1"
 tags:
   - ethlib
@@ -33,8 +34,8 @@ The source table uses EIPs commit `8194528a…`.
 Status establishes neither adoption nor fork activation.
 The Python project's README identifies it as the official specification; its selected definitions give executable checks beside the EIP prose.
 EthLib is a peer specification, not independent normative authority for a protocol rule.
-At the comparison revision, [EIP-7495][7495-later] and [EIP-7916][7916-later] are Last Call with a 31 December 2026 deadline.
-[EIP-8016][8016-later] remains Draft and clarifies the width of the Merkleization selector.
+At both compared revisions, [EIP-7495][7495-current] and [EIP-7916][7916-current] are Last Call with a 31 December 2026 deadline.
+[EIP-8016][8016-current] remains Draft. The examples trace the changes to chunk hashing across the compared revisions.
 The [earlier SSZ note](SSZ-offsets-roots-and-branches.md) covers bounded lists and ordinary container offsets.
 
 ## Two schemas, one zero leaf
@@ -55,7 +56,8 @@ B: ProgressiveContainer(active_fields=[1,1,1])
 Each schema assigns its declared fields, in order, to the set bits.
 The layout belongs to the type; it is not a per-value optional-field switch.
 EIP-7495 explicitly defers a general `Optional` type.
-Legal declarations have at least one field, at most 256 layout positions, a final set bit, and exactly one set bit per field.
+Legal declarations have at least one field, a final set bit, and exactly one set bit per field.
+The [later container draft][7495-current] bounds the layout by `8 * BYTES_PER_CHUNK` positions, still 256 with the [cited SSZ constant][chunk-constant].
 
 Serialization follows ordinary `Container` rules and emits only declared fields:
 
@@ -95,6 +97,7 @@ EIP-7495 mixes the packed active bits into the right child, with the contents on
 Lowest layout positions occupy the lowest bits of the word.
 The distinct hash inputs here are exactly 64 bytes: the same `P`, followed by `W05` or `W07`.
 Without that layout commitment, this particular absent-versus-zero pair would have identical content roots.
+The [later container draft][7495-current] Merkleizes `pack_bits(active_fields)` with limit 1 before mixing it in. Each legal layout fits in one padded chunk, whose Merkle root is the chunk itself. The two layout words and the container roots below stay the same. [SSZ Merkleization][ssz-merkleize]
 
 An isolated SHA-256 calculation gives:
 
@@ -129,7 +132,8 @@ A verifier making a presence claim must interpret the authenticated layout, incl
 ## Progressive lists and compatible unions
 
 EIP-7916 defines `ProgressiveList[type]` without a type-level capacity used for Merkleization.
-Serialization follows ordinary lists; roots instead use the progressive tree and mix in the element count, not the packed-chunk count.
+Serialization follows ordinary lists. Roots use the progressive tree and commit to the element count, including when elements share a chunk.
+The [later list draft][7916-current] specifies a little-endian `uint256` encoding for the count before the hash.
 Basic elements may share chunks, unlike our container fields.
 The source says implementations SHOULD enforce context-specific resource bounds.
 The executable project permits an optional `LIMIT` checked on values, while leaving it out of the root layout.
@@ -152,7 +156,10 @@ Wrapping an existing type therefore adds an edge and changes its previous direct
 EIP-8016 explicitly warns that introducing a compatible-union wrapper is not backwards compatible; adding compatible options to an existing wrapper is a different operation.
 
 The earlier EIP-8016 describes the selector operand in the hash as a serialized `uint8`, which read literally gives a 33-byte preimage.
-The revised Merkleization rule uses a 32-byte little-endian `uint256` selector concatenated after the selected value's root. That matches the executable [`selector_word`][mixins] at the recorded pin. [Earlier EIP-8016][8016] · [Revised Merkleization][8016-later]
+The intervening draft at `32f754e1…` explicitly uses a 32-byte little-endian `uint256`. [Earlier EIP-8016][8016] · [Intervening EIP-8016][8016-later]
+
+The [later draft][8016-current] again uses a serialized `uint8`, this time as an input to the [two-operand hash][7916-current] defined by EIP-7916.
+That helper right-pads each operand to one chunk before concatenating them. The one-byte selector therefore contributes the same 32-byte word as the intervening draft and the executable [`selector_word`][mixins] at its recorded pin.
 
 For option A, the serialized prefix is still the single byte `01`. The root uses `H(root_A, 01 || zero_bytes(31))`, giving:
 
@@ -160,7 +167,7 @@ For option A, the serialized prefix is still the single byte `01`. The root uses
 5df20736b742bde0465ed2b7acf3ffe8369538a4521e4ebac291b6a85d9e0c69
 ```
 
-The comparison applies to the selector's hash input. The container-root and branch calculations above use their own unchanged layout mix-in.
+The explicit 32-byte selector and the right-padded one-byte selector both produce this root.
 
 ## EthLib observations and checks
 
@@ -173,7 +180,7 @@ These are readings of definitions, not a full compatibility theorem review.
 An independent calculation also reproduced the displayed example values.
 The standalone calculation checked both roots, both index-41 branches, and rejection of the old branch against the new root.
 It did not execute the official Python package, EthLib, a generated fixture suite, or Lean proofs.
-Python also computed the displayed union root from the revised 64-byte preimage. The examples cover these two layouts and omit nested schema changes and other compatibility-rule pairs.
+Python reproduced the union root using both encodings of the 64-byte preimage and checked the one-chunk layout limits. The examples cover these two layouts and omit nested schema changes and other compatibility-rule pairs.
 
 [7495]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7495.md
 [7916]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7916.md
@@ -181,6 +188,11 @@ Python also computed the displayed union root from the revised 64-byte preimage.
 [7495-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7495.md
 [7916-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-7916.md
 [8016-later]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-8016.md#merkleization
+[7495-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-7495.md#merkleization
+[7916-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-7916.md#progressive-merkle-tree
+[8016-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-8016.md#merkleization
+[chunk-constant]: https://github.com/ethereum/consensus-specs/blob/b5c3b619887c7850a8c1d3540b471092be73ad84/ssz/simple-serialize.md#constants
+[ssz-merkleize]: https://github.com/ethereum/consensus-specs/blob/b5c3b619887c7850a8c1d3540b471092be73ad84/ssz/simple-serialize.md#merkleization
 [ssz]: https://github.com/ethereum/ssz-specs/tree/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1
 [gindex]: https://github.com/ethereum/ssz-specs/blob/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1/src/ssz/gindex.py#L89-L119
 [mixins]: https://github.com/ethereum/ssz-specs/blob/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1/src/ssz/mixins.py#L51-L70

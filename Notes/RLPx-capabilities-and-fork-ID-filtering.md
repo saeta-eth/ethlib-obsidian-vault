@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: W03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 devp2p_commit: "88f1c80800d622cc3a542a2125bbe33cc18c9f9c"
+rlpx_handshake_comparison_commit: "9a2eb4d5b9f652063eb28e55753fb877a311e07d"
 tags:
   - ethlib
   - external-sources
@@ -30,7 +31,7 @@ The pinned devp2p [RLPx specification][rlpx] supplies Node Identity, Initial Han
 Its transport version is 5; handshake `auth-vsn` and `ack-vsn` remain 4.
 The pinned [Ethereum Wire Protocol][eth] identifies its own version as `eth/72`; reading here covers Status and the historical `eth/64` introduction of fork IDs.
 Those capability versions are distinct from devp2p's version and from chain upgrades.
-This note does not reproduce ECIES, session-secret derivation, encrypted frames, or a complete peer-admission policy.
+The later RLPx comparison covers the ECIES authenticated input, session-secret nonce order and the Hello identity check.
 
 ## Accept extensions without waiving authentication
 
@@ -44,6 +45,12 @@ It still describes encrypted handshake packets and first-frame MAC authenticatio
 The two-byte handshake size participates as authenticated data in the specified ECIES construction.
 Forward compatibility does not authorize accepting a failed MAC or replacing malformed required fields with defaults.
 The exact signature construction and its authentication argument are outside this reading; the pinned RLPx prose does not fully define `sig`.
+
+The [revised ECIES description][rlpx-ecies-later] places `AUTHDATA` after the IV and ciphertext in the MAC input, in the order `iv || c || AUTHDATA`.
+The two-byte auth or ack size is passed as `AUTHDATA`. The [revised handshake text][rlpx-nonces-later] also names the inner input for the session shared secret as `recipient-nonce || initiator-nonce`.
+
+The [revised Hello rule][rlpx-hello-later] requires its `nodeKey` to equal the static secp256k1 public key used by that peer in the handshake.
+If the keys differ, the recipient disconnects with reason `0x09` (unexpected identity). This identity comparison is separate from choosing shared capabilities.
 
 EIP-706 makes compression conditional on the advertised devp2p version: use the older behaviour for a peer advertising only version 4, and Snappy for version 5 or higher.
 The initial handshake message is never compressed, and Snappy framing is not used.
@@ -137,6 +144,9 @@ No RLPx connection, handshake encryption, frame/MAC check, Snappy decoder, EthLi
 [6122]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-6122.md
 [1898]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-1898.md#specification
 [rlpx]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/rlpx.md
+[rlpx-ecies-later]: https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/transport/rlpx.md#L49-L61
+[rlpx-nonces-later]: https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/transport/rlpx.md#L90-L115
+[rlpx-hello-later]: https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/transport/rlpx.md#hello-0x00
 [eth]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/caps/eth.md#status-0x00
 [handshake]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Rlpx/Handshake.lean#L112
 [checksum]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Devp2p/ForkId.lean#L139

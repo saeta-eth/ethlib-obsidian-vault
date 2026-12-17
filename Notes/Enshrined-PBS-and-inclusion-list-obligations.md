@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: N07
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -29,6 +29,12 @@ Reading covered EIP-7732's abstract, selected containers/constants, transition/f
 The first comparison reads the EIP-7805 actor, execution, Engine API, container and fork-choice sections at commit `b10b1fb7…`.
 The later comparison reads the additional execution-layer and Engine API changes and the payload-size analysis at `32f754e1…`.
 Linked consensus-specs changes were not read for this note; the proposal summaries do not establish every inherited check or exact wire schema.
+
+The Hegotá meta EIP moved EIP-7805 from Scheduled for Inclusion to Declined for Inclusion.
+EIP-7805 remains Draft at the newer EIPs revision. [Earlier Hegotá list][8081-scheduled] · [Revised Hegotá list][8081-declined] · [FOCIL status][7805-status]
+
+EthLib then removed its Hegotá FOCIL code on both layers, including `InclusionListStore`, the bid's `inclusion_list_bits` field, and the proposal's three Engine API methods.
+The EthLib inclusion-list definitions cited below describe the historical snapshot. [EthLib removal][lean-focil-removed] · [Current bid container][lean-bid-current]
 
 The [external Builder/Relay API note](Builder-relay-bids-and-payload-release-boundaries.md) concerns a separate interface and trust model.
 Here the proposed builder has a beacon-state registry and balance, with consensus-layer pending payments and withdrawals.
@@ -190,3 +196,8 @@ A joint protocol interpretation requires a selected fork revision, reconciled ti
 [lean-builder]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Builders.lean#L110-L118
 [lean-payments]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/Transition/BuilderPayments.lean#L34-L37
 [lean-il]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/InclusionList.lean#L58-L79
+[8081-scheduled]: https://github.com/ethereum/EIPs/blob/32f754e11941d58dc8768e84c05d4ba19a22b4c8/EIPS/eip-8081.md#eips-scheduled-for-inclusion
+[8081-declined]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-8081.md#declined-for-inclusion
+[7805-status]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-7805.md
+[lean-focil-removed]: https://github.com/ethereum/EthLib/commit/67c12d172f2611b1cad892b109279890fce16b56
+[lean-bid-current]: https://github.com/ethereum/EthLib/blob/f40ade6bbf475ced6f10cf0f38aed890ea7fe966/EthLib/Consensus/Containers/Bid.lean#L36-L79

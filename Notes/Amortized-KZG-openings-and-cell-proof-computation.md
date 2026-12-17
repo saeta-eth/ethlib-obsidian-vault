@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: C10
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -128,12 +128,21 @@ These observations do not say that the first phase itself uses FFT-based Toeplit
 [`fftG1`][lean-fft] has explicit power-of-two/equal-length shape conditions; it returns the input unchanged outside that shape.
 The toy calculation uses valid transform sizes, not that fallback behavior.
 
+At the later EthLib revision, `bitReversalPermutation` takes a proof of `IsBitReversalSize` for the input array.
+The size theorem characterizes this predicate as zero or a power of two.
+The involution theorem assumes that size predicate and an inhabited element type, meaning the type has a default value.
+The cell-proof computation supplies the size proof for its padded 128-entry FFT output. [Permutation definition][bit-reversal] · [Size theorem][bit-reversal-size] · [Involution theorem][bit-reversal-twice] · [Cell-proof call][bit-reversal-cells]
+
+For an array of size 4, reversing two bits selects input indices `[0, 2, 1, 3]` in order. Applying that selection twice restores `[0, 1, 2, 3]`.
+Size 3 fails the size predicate because `3 AND 2 = 2`. These are index calculations.
+
 EIP-7594 requires wrapped proofs for extension cells and checking them against the corresponding blobs and commitments.
 Choosing a faster generation method does not remove those validation obligations.
 An optimization assessment requires the corrected paper revision, reconciled indexing/coset conventions, and a precise operation or complexity claim.
 The corrected argument and any end-to-end optimization assessment remain outside this note's scope.
 
 Standalone Python compared direct modular DFTs, schoolbook convolution, all four quotient identities and both coset divisions.
+Python also checked the bit-reversal index selection and its size predicates at 3, 4 and 128.
 No elliptic-curve group, pairing, BLS field, Ethereum cell proof, setup validation, benchmark, EthLib call, Lean build or proof replay ran.
 
 [record]: https://eprint.iacr.org/2023/033
@@ -142,3 +151,7 @@ No elliptic-curve group, pairing, BLS field, Ethereum cell proof, setup validati
 [lean-cells]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Kzg/Cells.lean#L167
 [lean-fft]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Cryptography/Kzg/Fft.lean#L168
 [author-tex]: https://github.com/khovratovich/Kate/blob/ce20308c4b1015370a2641fb77884ea267d9fda3/main.tex
+[bit-reversal]: https://github.com/ethereum/EthLib/blob/f40ade6bbf475ced6f10cf0f38aed890ea7fe966/EthLib/Cryptography/Kzg/BitReversal.lean#L54-L77
+[bit-reversal-size]: https://github.com/ethereum/EthLib/blob/f40ade6bbf475ced6f10cf0f38aed890ea7fe966/EthLib/Cryptography/Proofs/Kzg/BitReversal.lean#L78-L86
+[bit-reversal-twice]: https://github.com/ethereum/EthLib/blob/f40ade6bbf475ced6f10cf0f38aed890ea7fe966/EthLib/Cryptography/Proofs/Kzg/BitReversal.lean#L116-L130
+[bit-reversal-cells]: https://github.com/ethereum/EthLib/blob/f40ade6bbf475ced6f10cf0f38aed890ea7fe966/EthLib/Cryptography/Kzg/Cells.lean#L243-L262

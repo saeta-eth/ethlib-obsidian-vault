@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-16"
 status: reviewed
 catalogue_family: W01
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 devp2p_commit: "88f1c80800d622cc3a542a2125bbe33cc18c9f9c"
+discv4_response_comparison_commit: "9a2eb4d5b9f652063eb28e55753fb877a311e07d"
 tags:
   - ethlib
   - external-sources
@@ -25,7 +26,7 @@ Reading covered EIP-778's specification, rationale and test vector, EIP-868's sp
 These EIPs have Final status at that revision; status alone does not show which software or network implements them.
 
 The [devp2p ENR specification][dev-enr], read completely at commit `88f1c80800d622cc3a542a2125bbe33cc18c9f9c`, explicitly defines the uncompressed-key hash input omitted from EIP-778's wording.
-Selected [discovery-v4 sections][discv4] supply node-identity terminology, endpoint proof, packet framing and ENR request/response rules.
+Selected [discovery-v4 sections][discv4] supply node-identity terminology, endpoint proof, packet framing and ENR request/response rules. The comparison includes the later wording for the response's request hash.
 This is a bounded comparison of those texts and EthLib commit `4f5f4111d17b040fe562bc0f2c362ebf625ed78d`, rather than a survey of discovery v5 or later revisions.
 
 ## The canonical record and its content
@@ -122,7 +123,9 @@ Keep that terminology separate from the 32-byte ENR node address returned by Eth
 
 [EIP-868][eip868] adds ENR sequence numbers to ping/pong and introduces requests `[expiration]` with responses `[request-hash, ENR]`.
 The recipient **should** check that the record signer is the node that sent the response.
-The request hash links the response to the entire request packet.
+The historical Discovery v4 text describes the response field as the hash of the entire request packet.
+The [revised ENRResponse rule][discv4-response-later] specifies that the field copies the ENRRequest header's `hash`.
+That header field is the Keccak-256 hash of `signature || packet-type || packet-data`. A recipient can match the response to its request by comparing the two field values. [Packet format][discv4-format-later]
 The sender **should** recently have answered a ping, and an expired request **should** receive no reply.
 Discovery v4's separate [endpoint-proof procedure][endpoint] uses a valid pong matching a ping hash to limit traffic amplification.
 A valid record signature alone performs none of these request, freshness or endpoint checks.
@@ -160,6 +163,8 @@ Source inspection and deterministic byte agreement are not a cryptographic secur
 [dev-enr]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/enr.md
 [dev-v4]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/enr.md#v4-identity-scheme
 [discv4]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/discv4.md
+[discv4-response-later]: https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/discovery/discv4/discv4.md#enrresponse-packet-0x06
+[discv4-format-later]: https://github.com/ethereum/devp2p/blob/9a2eb4d5b9f652063eb28e55753fb877a311e07d/discovery/discv4/discv4.md#wire-protocol
 [endpoint]: https://github.com/ethereum/devp2p/blob/88f1c80800d622cc3a542a2125bbe33cc18c9f9c/discv4.md#endpoint-proof
 [lean-decode]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Enr/Record.lean#L156
 [lean-v4]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Networking/Enr/V4.lean#L48
