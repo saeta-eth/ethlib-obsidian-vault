@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-21"
 status: reviewed
 catalogue_family: I03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 builder_specs_commit: "fce64468a81a87892d7cb9b4858272bb3d010e50"
 builder_specs_correction_commit: "08036029e90021eabe01729d79a0c94b946c354c"
+builder_fee_recipient_comparison_commit: "fdd16ac22577b012460588fef7c9e3e5f816c320"
 relay_specs_commit: "a4e0a50d9d46bfe881fd74cc7e0db366371f4eed"
 tags:
   - ethlib
@@ -27,7 +28,7 @@ Both OpenAPI files identify their version as `dev`.
 The Builder API's Bellatrix Honest Validator document additionally labels itself work-in-progress.
 Reading covered Bellatrix containers, registration/signing/bidding/release clauses, validator bid/fallback rules, selected endpoint YAML, and referenced registration/primitive/payload schemas.
 It did not review complete later-fork actor rules or relay implementations.
-The pseudocode comparison below reads the affected Bellatrix functions at the later Builder API commit.
+The comparisons below read the Bellatrix pseudocode corrections, the subsequent fee-recipient change, and the linked Deneb relay payment rule.
 
 The builder repository's Beacon API gitlink is `01e99a6530b22941f619bde525cbf8bb61991d42`; referenced schemas were read at that revision.
 The relay repository independently pins Beacon API `339eea96b41c787dad47765fc781303fb40aa886` and builder-specs `01487014ea047d2ed570920fb2284470f0b5dd30`.
@@ -122,7 +123,16 @@ The earlier `get_bid` refers to an undefined `payload` when constructing the hea
 The corrected version uses the `payload` parameter consistently. [Earlier bid construction][builder-construction-old], [corrected bid construction][builder-construction]
 
 The earlier validator computes the signing root from an undefined `signed_registration` and calls the bid signature verifier without asserting its result.
-The corrected validator computes the signing root from `signed_bid.message` and asserts that verification succeeds after the parent-hash and fee-recipient checks. [Earlier bid processing][validator-old], [corrected bid processing][validator-bid]
+The first correction computes the signing root from `signed_bid.message` and asserts that verification succeeds after the parent-hash and fee-recipient checks. [Earlier bid processing][validator-old] · [Bid signature correction][validator-bid]
+
+The [later Bellatrix validator revision][validator-fee-recipient] retains the parent-hash and signature checks and removes the header's fee-recipient equality check.
+It says a builder may set its own fee recipient in the header and pay the proposer through a transaction in the payload.
+At the historical EthLib pin, [`processBid`][lean-bid] still checks the header against the registered fee recipient and returns `.wrongFeeRecipient` on a mismatch after the parent-hash check.
+
+The linked [Deneb relay rule][relay-verify-value] requires the bid value to equal the payment delivered to the proposer after excluding withdrawals.
+Its `verify_bid_value` uses the balance increase of the proposer's registered fee recipient in the simulated payload and subtracts any withdrawals to that address, converting Gwei to wei.
+A relay must withhold a submission that fails this check from proposers requesting bids.
+For example, a balance increase of 1,000,000,020 wei that includes a 1 Gwei withdrawal to that address leaves 20 wei for comparison with the bid value.
 
 At the recorded EthLib commit, [`processRegistration`][lean-registration] and [`processBid`][lean-bid] implement ordered checks, including refusal when signature verification returns false.
 [`builderDomain`][lean-domain] uses the configured genesis fork version and a zero genesis-validators root; that is not a claim that every network's genesis version is zero.
@@ -136,7 +146,7 @@ In the replacement example, `SubmissionStore.submit_overwrites` gives the 0.020 
 When `verifyBuilderApiSignature` returns a result other than `.ok true`, `SubmissionStore.submit_of_not_signed` establishes that the store is unchanged.
 In that case the original 0.025 ETH entry remains. These theorems concern storage under the supplied verifier. [Store theorems][lean-store-proofs]
 
-Python checked the 84-byte layout, integer fields, wei arithmetic and conditional replacement.
+Python 3.14.8 checked the 84-byte layout, integer fields, wei arithmetic, conditional replacement, and the Deneb payment example.
 No BLS signing/verification, signing-root computation, valid payload, relay simulation, payment, auction, HTTP request, network, EthLib binding, Lean build or proof replay ran.
 
 [builder]: https://github.com/ethereum/builder-specs/tree/fce64468a81a87892d7cb9b4858272bb3d010e50
@@ -154,7 +164,9 @@ No BLS signing/verification, signing-root computation, valid payload, relay simu
 [builder-construction]: https://github.com/ethereum/builder-specs/blob/08036029e90021eabe01729d79a0c94b946c354c/specs/bellatrix/builder.md#L311-L332
 [validator-old]: https://github.com/ethereum/builder-specs/blob/fce64468a81a87892d7cb9b4858272bb3d010e50/specs/bellatrix/validator.md#bid-processing
 [validator-bid]: https://github.com/ethereum/builder-specs/blob/08036029e90021eabe01729d79a0c94b946c354c/specs/bellatrix/validator.md#L141-L170
-[lean-bid]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi/Bid.lean#L119
+[validator-fee-recipient]: https://github.com/ethereum/builder-specs/blob/fdd16ac22577b012460588fef7c9e3e5f816c320/specs/bellatrix/validator.md#L141-L170
+[relay-verify-value]: https://github.com/ethereum/builder-specs/blob/fdd16ac22577b012460588fef7c9e3e5f816c320/specs/deneb/builder.md#relaying
+[lean-bid]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi/Bid.lean#L119-L129
 [lean-domain]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi.lean#L147
 [lean-unblind]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/BuilderApi.lean#L92
 [lean-store]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/RelayApi.lean#L87

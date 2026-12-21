@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-21"
 status: reviewed
 catalogue_family: I06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -133,6 +133,13 @@ The [Era1 total-difficulty clarification][era1-later] specifies 32 little-endian
 `decodeEra1` also checks consecutive header numbers, internal parent/difficulty consistency, and the per-file accumulator.
 These observations do not establish canonical chain membership or replace execution validation.
 
+At the later EthLib revision, `encodeEra1` compresses the block parts anew and computes index offsets from the output records.
+The theorem `decodeEra1_encodeEra1` assumes that the original file decoded successfully, writing those contents succeeded, and the output has fewer than `2^63` bytes.
+It gives successful readback with the same contents and the writer's offsets. The original bytes may differ from the new bytes. [Era1 writer and offsets][lean-era1-writer] · [Readback theorem][lean-era1-readback]
+
+For example, if the header above remains at byte 8 and the writer moves the index start from byte 100 to byte 103, the new offset is −95.
+Its eight signed little-endian bytes are `a1 ff ff ff ff ff ff ff`. This is an offset calculation from stipulated positions.
+
 For beacon-era files, the format's extended verification starts from a well-known finalized checkpoint and checks state roots while traversing history.
 That trust anchor remains external to ordinary framing and decompression. [Verifying era files][era]
 
@@ -145,7 +152,7 @@ The filename uses the first four bytes of the selected root, encoded as eight lo
 For a file with multiple eras, the era number in the filename comes from the lowest era, and the root comes from the highest.
 The short root identifies the file by convention. The finalized checkpoint still supplies the trust anchor for verification. [Era filename convention][era-later]
 Python 3.14.8 checked the displayed bytes, signed offset and word location, both interpretations of the eight-byte header, and cutoff division.
-With `h = 2`, it also reproduced the indices for eras 2 and 3 from the two formulas. It encoded and decoded the signed Era1 offset and checked where it points.
+With `h = 2`, it also reproduced the indices for eras 2 and 3 from the two formulas. It encoded and decoded both signed Era1 offsets and checked where each points.
 No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain replay, checkpoint validation, EthLib binding, Lean build, or proof replay ran.
 
 [4444]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-4444.md
@@ -167,3 +174,5 @@ No archive decoder, Snappy/RLP/SSZ processing, accumulator reconstruction, chain
 [lean-reader]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Serialization/E2store.lean#L120-L129
 [lean-reader-later]: https://github.com/ethereum/EthLib/blob/5d9d2054900c5336c880dbc9df4022ce3f8db722/EthLib/Serialization/E2store.lean#L103-L119
 [lean-era1]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/History/Era1.lean#L257
+[lean-era1-writer]: https://github.com/ethereum/EthLib/blob/cd84d8b9e1201de3f560036e85722e930d48c410/EthLib/Execution/History/Era1.lean#L346-L383
+[lean-era1-readback]: https://github.com/ethereum/EthLib/blob/cd84d8b9e1201de3f560036e85722e930d48c410/EthLib/Execution/Proofs/History/Era1Write.lean#L192-L200

@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-24"
+last_reviewed: "2026-12-21"
 status: reviewed
 catalogue_family: N06
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 eip_8070_comparison_commit: "d27448e08f60513856bbe228ea7ce04f156209dc"
+fulu_p2p_comparison_commit: "28ebd8da82ce782423e3b44964259914d1f623e4"
 consensus_support_commit: "9d377fd53d029536e57cfda1a4d2c700c59f86bf"
 tags:
   - ethlib
@@ -28,7 +29,7 @@ EIP-7594 requires EIP-4844 and links detailed Fulu text at consensus-specs `9d37
 EIP-4844's cryptographic-helper reference instead uses `86fb82b221474cc89387fa6436806507b3849d88`; these are distinct source snapshots.
 
 Reading covered EIP-4844's relevant parameters/types, EIP-7594's specification/networking and selected security discussion, and EIP-8070's sparse-blobpool rules and limitations.
-Selected linked Fulu custody, column, sampling, verification and recovery passages were read, including inherited hash/byte helpers.
+Selected linked Fulu custody, column, sampling, verification and recovery passages were read, including inherited hash/byte helpers. The later Fulu comparison covers by-root response types and batch verification failures.
 The EIP is the citation for its rules; linked consensus text records detail/provenance under EthLib's peer-specification policy, not independent code authority.
 This note selects a bounded Fulu baseline, without resolving every frozen-reference versus later-implementation question discussed in the [KZG note](KZG-openings-and-setup-assumptions.md).
 
@@ -45,7 +46,14 @@ Those are different bindings, and header/chain validation adds further condition
 The [Fulu gossip rules][p2p] require the listed validations before forwarding, with distinct Reject/Ignore outcomes.
 For by-root responses, the reader SHOULD check sidecar shape, commitment inclusion and KZG proofs before consuming the next chunk.
 An advertised custody set or response header does not replace these checks.
-The by-root response type and successful-chunk rule name `DataColumnSidecar`, while one prose sentence instead names `DataColumnIdentifier`; this source inconsistency remains unresolved.
+At the EIP-linked pin, the by-root response type and successful-chunk rule name `DataColumnSidecar`, while one prose sentence names `DataColumnIdentifier`.
+
+The [later Fulu by-root profile][p2p-root-later] groups requested column indices by block root and explicitly describes the response as a list of `DataColumnSidecar`.
+Each successful chunk must carry one sidecar, and the response can carry at most the sum of the lengths of the requested column lists.
+For example, a request with two columns for one block root and one for another can return up to three sidecars. A peer missing data can return fewer. [Request entry][p2p-root-entry-later]
+
+The [later batch-verification helper][p2p-kzg-later] uses the column index for each cell and returns `false` when the batch call raises an exception.
+The [gossip validation rule][p2p-kzg-reject-later] rejects a sidecar when that helper returns `false`. At the historical EthLib pin, the selected [batch wrapper][lean-column] instead returns an `Except KzgError Bool` to its caller.
 
 EIP-7594 also changes the blob transaction's network wrapper: version 1 carries proofs for all 128 cells per blob, including extension cells, while transmitting the unextended blobs.
 It requires count, versioned-hash and blob/commitment/cell-proof consistency checks.
@@ -126,7 +134,7 @@ At the recorded commit, [`getCustodyGroups`][lean-custody] exposes a fuel bound 
 [`CodeBindingWins`][lean-game] records distinct accepted openings with no common degree-bounded polynomial as a security-game winning condition.
 These selected definitions do not establish network security or a complete sampling proof.
 
-Python checked the eight SHA-256 assignments, sorted subset relation, byte counts, distinct-index threshold and denominator arithmetic.
+Python 3.14.8 checked the eight SHA-256 assignments, sorted subset relation, byte counts, distinct-index threshold, denominator arithmetic, and the by-root response count.
 No cell proof, setup, Merkle inclusion, polynomial recovery, probability bound, peer response, blobpool, EthLib binding, Lean build or proof replay ran.
 
 [4844]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-4844.md
@@ -137,6 +145,10 @@ No cell proof, setup, Merkle inclusion, polynomial recovery, probability bound, 
 [das]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/das-core.md
 [sampling]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/peer-sampling.md#sample-selection
 [p2p]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/p2p-interface.md
+[p2p-root-later]: https://github.com/ethereum/consensus-specs/blob/28ebd8da82ce782423e3b44964259914d1f623e4/specs/fulu/p2p-interface.md#datacolumnsidecarsbyroot-v1
+[p2p-root-entry-later]: https://github.com/ethereum/consensus-specs/blob/28ebd8da82ce782423e3b44964259914d1f623e4/specs/fulu/p2p-interface.md#L111-L117
+[p2p-kzg-later]: https://github.com/ethereum/consensus-specs/blob/28ebd8da82ce782423e3b44964259914d1f623e4/specs/fulu/p2p-interface.md#L208-L227
+[p2p-kzg-reject-later]: https://github.com/ethereum/consensus-specs/blob/28ebd8da82ce782423e3b44964259914d1f623e4/specs/fulu/p2p-interface.md#L488-L494
 [recovery]: https://github.com/ethereum/consensus-specs/blob/9d377fd53d029536e57cfda1a4d2c700c59f86bf/specs/fulu/polynomial-commitments-sampling.md#recover_cells_and_kzg_proofs
 [lean-custody]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/DataAvailability/Custody.lean#L87
 [lean-column]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Consensus/DataAvailability/Column.lean#L176

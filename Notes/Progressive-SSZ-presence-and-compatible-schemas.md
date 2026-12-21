@@ -1,12 +1,13 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-16"
+last_reviewed: "2026-12-21"
 status: reviewed
 catalogue_family: S03
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 eips_commit: "8194528a2ee9a4893a398a5871c470ab0ac3b09a"
 eips_comparison_commit: "32f754e11941d58dc8768e84c05d4ba19a22b4c8"
 eips_chunk_hash_comparison_commit: "03339b653f312e688e106058f2fbffacfde95839"
+eips_proof_paths_commit: "9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1"
 ssz_specs_commit: "4c2f08805080c6b4b12ede7bf48ad6a80229f4b1"
 tags:
   - ethlib
@@ -34,8 +35,8 @@ The source table uses EIPs commit `8194528a…`.
 Status establishes neither adoption nor fork activation.
 The Python project's README identifies it as the official specification; its selected definitions give executable checks beside the EIP prose.
 EthLib is a peer specification, not independent normative authority for a protocol rule.
-At both compared revisions, [EIP-7495][7495-current] and [EIP-7916][7916-current] are Last Call with a 31 December 2026 deadline.
-[EIP-8016][8016-current] remains Draft. The examples trace the changes to chunk hashing across the compared revisions.
+At the latest comparison pin, [EIP-7495][7495-current] and [EIP-7916][7916-current] are Last Call with a 31 December 2026 deadline.
+[EIP-8016][8016-current] remains Draft. The examples trace chunk hashing and the proof-path rules added at the latest comparison pin.
 The [earlier SSZ note](SSZ-offsets-roots-and-branches.md) covers bounded lists and ordinary container offsets.
 
 ## Two schemas, one zero leaf
@@ -114,6 +115,8 @@ These computed outputs distinguish this pair, without claiming a general collisi
 The executable [`progressive_chunk_gindex`][gindex] includes the outer mix-in edge.
 Positions 0, 1, and 2 map to generalized indices 4, 40, and 41 respectively.
 The active-fields word is the right child at index 3.
+The new [progressive index helper][7916-paths] gives the same three field addresses when it starts at the contents root, index 2.
+The [container proof rules][7495-paths] name the right-child path `__active_fields__` and say a verifier whose result depends on the field being active SHOULD check that the corresponding bit is set.
 Thus `marker` stays at index 41 in A and B despite having different declaration ordinals.
 A has no declared `counter` field; a numerical address for its vacant position does not assert field presence.
 
@@ -138,6 +141,8 @@ Basic elements may share chunks, unlike our container fields.
 The source says implementations SHOULD enforce context-specific resource bounds.
 The executable project permits an optional `LIMIT` checked on values, while leaving it out of the root layout.
 Unbounded Merkleization is not an instruction to accept unlimited network data.
+The [list and bitlist proof rules][7916-proof] expose the length at the right-child path `__len__`. A verifier whose result depends on membership SHOULD check `0 <= index < length` against that committed length.
+The source explains that an index at or past the length can still have a Merkle proof for zero padding within the deepest subtree.
 
 EIP-8016 restricts union selectors to 1–127 and requires compatible options.
 For progressive containers, shared active positions retain shared names and compatible types, and a shared name cannot move to another position.
@@ -153,6 +158,8 @@ B option: 02 07 00 09
 
 The selected option occupies the left child beneath the union root, opposite its selector commitment.
 Wrapping an existing type therefore adds an edge and changes its previous direct addresses.
+The [union proof rules][8016-paths] expose the right-child path as `__selector__`. A verifier whose result depends on the chosen option SHOULD check that the committed selector matches the path's option.
+For A and B above, prefixing the original index-41 path with the union's left edge puts `marker` at index 73 in both options. Both options use the same Merkle path to that index. The selector check establishes which option the root commits to.
 EIP-8016 explicitly warns that introducing a compatible-union wrapper is not backwards compatible; adding compatible options to an existing wrapper is a different operation.
 
 The earlier EIP-8016 describes the selector operand in the hash as a serialized `uint8`, which read literally gives a 33-byte preimage.
@@ -180,7 +187,7 @@ These are readings of definitions, not a full compatibility theorem review.
 An independent calculation also reproduced the displayed example values.
 The standalone calculation checked both roots, both index-41 branches, and rejection of the old branch against the new root.
 It did not execute the official Python package, EthLib, a generated fixture suite, or Lean proofs.
-Python reproduced the union root using both encodings of the 64-byte preimage and checked the one-chunk layout limits. The examples cover these two layouts and omit nested schema changes and other compatibility-rule pairs.
+Python reproduced the union root under both encodings of the 64-byte preimage and checked the one-chunk layout limits and the new generalized-index examples. The examples cover these two layouts and omit nested schema changes and other compatibility-rule pairs.
 
 [7495]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7495.md
 [7916]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-7916.md
@@ -191,6 +198,10 @@ Python reproduced the union root using both encodings of the 64-byte preimage an
 [7495-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-7495.md#merkleization
 [7916-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-7916.md#progressive-merkle-tree
 [8016-current]: https://github.com/ethereum/EIPs/blob/03339b653f312e688e106058f2fbffacfde95839/EIPS/eip-8016.md#merkleization
+[7495-paths]: https://github.com/ethereum/EIPs/blob/9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1/EIPS/eip-7495.md#merkle-proofs
+[7916-paths]: https://github.com/ethereum/EIPs/blob/9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1/EIPS/eip-7916.md#progressive-merkle-tree
+[7916-proof]: https://github.com/ethereum/EIPs/blob/9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1/EIPS/eip-7916.md#merkle-proofs
+[8016-paths]: https://github.com/ethereum/EIPs/blob/9d3f9505124460a9c2bfe1b5e3a78b052c1b16c1/EIPS/eip-8016.md#merkle-proofs
 [chunk-constant]: https://github.com/ethereum/consensus-specs/blob/b5c3b619887c7850a8c1d3540b471092be73ad84/ssz/simple-serialize.md#constants
 [ssz-merkleize]: https://github.com/ethereum/consensus-specs/blob/b5c3b619887c7850a8c1d3540b471092be73ad84/ssz/simple-serialize.md#merkleization
 [ssz]: https://github.com/ethereum/ssz-specs/tree/4c2f08805080c6b4b12ede7bf48ad6a80229f4b1

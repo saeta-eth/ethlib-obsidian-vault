@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-21"
 status: reviewed
 catalogue_family: A03
 ethlib_commit: "3df5b24641b4a251ed094af02c02d28a621b31c7"
@@ -149,7 +149,24 @@ This note does not reconcile RPC recovery-value conventions or prescribe transac
 At the recorded commit, [Keccak.keccak256](https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Cryptography/Hash/Keccak.lean#L465) hashes bytes; [Ecdsa.verify and isLowS](https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Cryptography/Secp256k1/Ecdsa.lean#L45) separate verification from the transaction low-s rule.
 These are relevant primitives, not evidence of a complete typed-data implementation.
 
+At the later EthLib revision, `personalMessage` writes the ERC-191 version `0x45` envelope with the message length in decimal ASCII. `personalDigest` hashes those bytes for `eth_sign`.
+The ERC-191 version description gives the length without specifying a base. EIP-712 states the decimal byte-length rule for this bytestring envelope. [EthLib personal-message encoding][lean-personal]
+
+For the 10 ASCII bytes `0123456789`, the length field is `31 30` and the complete preimage has 38 bytes:
+
+```text
+19 45 74 68 65 72 65 75 6d 20 53 69 67 6e 65 64
+20 4d 65 73 73 61 67 65 3a 0a 31 30 30 31 32 33
+34 35 36 37 38 39
+```
+
+The theorem `decode_signedData` gives the error `trailingBytes` with a count of one plus the lengths of the version-specific data and message.
+For these bytes, the whole-item RLP decoder reads `19` as one item and reports 37 trailing bytes. Python checked the preimage and byte counts. [EthLib RLP framing theorem][lean-signed-data-rlp]
+
 A separate calculation used PyCryptodome 3.23.0 for Keccak-256 and `eth-abi` 5.2.0 for static member words.
 It reproduced all four displayed published constants, the complete 128-byte helper result, and the 66-byte preimage without running the published JavaScript.
 It also checked the 96-byte normative member encoding and the personal-sign byte-length example.
 No JavaScript example, wallet RPC, EthLib build, signature recovery, or Lean proof was run.
+
+[lean-personal]: https://github.com/ethereum/EthLib/blob/cd84d8b9e1201de3f560036e85722e930d48c410/EthLib/Execution/Transactions/SignedData.lean#L23-L55
+[lean-signed-data-rlp]: https://github.com/ethereum/EthLib/blob/cd84d8b9e1201de3f560036e85722e930d48c410/EthLib/Execution/Proofs/Transactions/SignedData.lean#L24-L41
