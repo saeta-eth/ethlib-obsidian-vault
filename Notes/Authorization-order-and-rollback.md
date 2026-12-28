@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-30"
+last_reviewed: "2026-12-28"
 status: reviewed
 catalogue_family: E02
 ethlib_commit: "3df5b24641b4a251ed094af02c02d28a621b31c7"
@@ -153,6 +153,11 @@ At the recorded commit, [`applyAuthorization`][apply] and [`applyAuthorizations`
 [`applyAuthorization_of_nonce_ne`][nonce] proves the warming-only result for a nonce mismatch, assuming scope, recovery, and readable code.
 An internal missing-code error is therefore different from a refused tuple.
 
+At a later EthLib revision, [`applyAuthorization_repeat`][repeat-auth] states that if a call returns `.ok done'`, applying the identical authorization immediately to `done'` returns `.ok done'` again.
+If the first application returns `.ok done'`, the authorization is in scope, it recovers to the authority, and that authority accepts it, [`authorityAccepts_applyAuthorization_eq_false`][repeat-nonce] gives the authority’s refusal in `done'.state` at the old nonce, even for a different delegation target.
+The [adjacent-list theorem][repeat-list] equates the fold results with two equal neighbors and with one, for any prefix, suffix and starting delegation state.
+In the trace, rows 2 and 3 are equal authorizations. The duplicate adds no further state change or refund, while the baseline intrinsic calculation still counts all four tuple entries.
+
 [`processTransaction_authority_of_error`][failed] states the surviving authority nonce and code hash when the transaction runs and its message fails, assuming initially readable delegable code.
 From Glamsterdam it additionally assumes that the first frame starts.
 [`processTransaction_authority_of_firstFrameHalts`][halt] covers the other branch.
@@ -184,3 +189,6 @@ No Lean build, proof check, execution test, signature-vector test, or network-ad
 [halt]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Proofs/Transactions/Failed.lean#L1242
 [output]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Transactions/Process.lean#L214
 [delegate]: https://github.com/ethereum/EthLib/blob/3df5b24641b4a251ed094af02c02d28a621b31c7/EthLib/Execution/Transactions/Authorization.lean#L142
+[repeat-nonce]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Execution/Proofs/Transactions/Authorization.lean#L1748-L1765
+[repeat-auth]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Execution/Proofs/Transactions/Authorization.lean#L1789-L1811
+[repeat-list]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Execution/Proofs/Transactions/Authorization.lean#L1813-L1825

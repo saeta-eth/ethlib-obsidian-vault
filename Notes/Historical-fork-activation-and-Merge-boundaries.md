@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-11-17"
+last_reviewed: "2026-12-28"
 status: reviewed
 catalogue_family: E11
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -24,7 +24,8 @@ Keep those conditions separate from historical block-number forks, chain-ID sign
 [EIP-2][2], [EIP-155][155], [EIP-161][161], [EIP-3675][3675] and [EIP-4399][4399] are Final at EIPs commit `8194528a2ee9a4893a398a5871c470ab0ac3b09a`.
 Reading covered their selected activation, signature, account-clearing, Merge configuration, block-structure and validity rules.
 The Shanghai [Yellow Paper][yp] at `efc5f9a1f356cba376c978eedb63cb0363c2aa85` supplies its transition-to-PoS and blocktree discussion, plus selected header definitions.
-The linked beacon-chain algorithms, full historical difficulty formulas and Ethash internals were not audited here.
+The beacon-chain reading is limited to the Bellatrix Merge check described below.
+Full historical difficulty formulas and Ethash internals were outside the review.
 These version identities do not establish a live network's configuration or validate its history.
 
 ## Activation conditions qualify the rule
@@ -138,9 +139,17 @@ At EthLib commit `4f5f4111d17b040fe562bc0f2c362ebf625ed78d`, [`activeFork`][acti
 That representation is not the live TTD transition test described above.
 [`headerChecks` and `validateHeader`][header] select fixed post-Paris PoW-field checks and run Ethash only before Paris.
 [`legacyRecovery`][legacy] preserves 27/28 separately from the chain-protected v form, while its signing helpers choose the corresponding six- or nine-field input.
-These are selected definition observations, not claims of transition-proof coverage or full historical replay.
+
+The [Bellatrix fork-choice reference][bellatrix-merge] also handles an execution genesis parent for the first payload, a case outside EIP-3675's terminal-block definition.
+In EthLib's later [`validateMergeBlock` definition][merge-check] and [success theorem][merge-proof], a configured terminal block hash takes precedence.
+The block's epoch must then reach its activation epoch and the payload must name that hash as parent.
+With a zero configured hash, the payload's PoW parent must be known.
+If that PoW block's own parent hash is zero, indicating execution genesis, the check accepts exactly when its total difficulty is at least TTD and skips the second lookup.
+For other PoW blocks the check also needs their parent and applies both terminal inequalities from the trace above.
+The check and its success theorem concern the Merge condition for the payload and take the fork bound `.bellatrix ≤ fork ∧ fork < .glamsterdam`.
 
 Python integer arithmetic checked the scaled terminal inequalities, threshold countercases and v decoding; PyCryptodome 3.23.0 reproduced the empty-ommer hash.
+For the genesis branch, an integer check accepted `TTD` and `TTD + 1` and refused `TTD - 1`, matching the expectations in EthLib's [regression fixture][merge-test].
 No PoW seal, PoS block, fork-choice event, transaction signature, replay, EthLib binding, Lean build or proof replay ran.
 
 [2]: https://github.com/ethereum/EIPs/blob/8194528a2ee9a4893a398a5871c470ab0ac3b09a/EIPS/eip-2.md
@@ -152,3 +161,7 @@ No PoW seal, PoS block, fork-choice event, transaction signature, replay, EthLib
 [active]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Base/ChainConfig.lean#L120
 [header]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Blocks/Validate.lean#L422
 [legacy]: https://github.com/ethereum/EthLib/blob/4f5f4111d17b040fe562bc0f2c362ebf625ed78d/EthLib/Execution/Transactions/Signature.lean#L108
+[bellatrix-merge]: https://github.com/ethereum/consensus-specs/blob/ce7e716e50f4337cd40038257d9517ed2bd9b950/specs/bellatrix/fork-choice.md#validate_merge_block
+[merge-check]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Consensus/ForkChoice/Handlers.lean#L84-L119
+[merge-proof]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Consensus/Proofs/ForkChoice/Handlers.lean#L1815-L1834
+[merge-test]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/bindings/python/tests/consensus/test_fork_choice.py#L430-L459

@@ -1,11 +1,12 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-16"
+last_reviewed: "2026-12-28"
 status: reviewed
 catalogue_family: I02
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
 beacon_api_commit: "6bc8c7bde19d0499f88e67417419eb12331438f4"
 beacon_api_optimism_comparison_commit: "64763d44e4ed09eef432c5b94d9688a444064b13"
+beacon_api_heze_comparison_commit: "21bc2c853978ec286b85a98e0eaf07546048d4d5"
 tags:
   - ethlib
   - external-sources
@@ -25,8 +26,8 @@ This note uses the official [Beacon API repository][api] at commit `6bc8c7bde19d
 Its OpenAPI label is `Dev - Ethereum Proof-of-Stake Consensus Specification v1.7.0-beta.3`, and its schemas assume the mainnet preset.
 Neither that label nor a listed fork name establishes deployed support or network activation.
 
-Reading covered StateId/BlockId parameters, state/block-root operations, V2 block retrieval, auxiliary fork/finality operations, and selected shared types and headers. The later comparison reads the Gloas addition to the shared optimistic flag.
-All fork-specific block schemas, consensus transitions, light-client verification, and server implementations remain outside this reading.
+Reading covered StateId/BlockId parameters, state/block-root operations, V2 block retrieval, auxiliary fork/finality operations, and selected shared types and headers. The later comparisons cover the Gloas optimistic flag and the Heze V2 block response envelope.
+Full fork-specific block layouts, consensus transitions, light-client verification, and server implementations remain outside this reading.
 No coverage or implementation-gap claim is made at the recorded EthLib revision.
 
 ## Endpoint families determine the object being named
@@ -132,6 +133,11 @@ Its success response declares the required `Eth-Consensus-Version` header, ident
 JSON additionally requires `version`, `execution_optimistic`, `finalized`, and `data`, with `data` referring to fork-dependent signed-block schemas.
 The selected phase0 envelope, for example, requires `message` and `signature`; this note supplies no full-block fixture. [Version header][root-spec]
 
+The [later V2 response schema][block-heze] adds `heze` to the JSON version enum and `Heze.SignedBeaconBlock` to the alternatives for `data`.
+The shared [consensus version enum][version-heze] also includes `heze` for the [required response header][header-heze].
+The expected Heze JSON response on the same `/eth/v2/beacon/blocks/{block_id}` route has `Eth-Consensus-Version: heze`, `version: "heze"` and the Heze envelope in `data`.
+That envelope requires `message` and `signature` and uses the Heze block schema for `message`. The response schema checks the version enum and data alternatives independently. [Heze envelope][heze-envelope]
+
 The API's root description says endpoints are independently versioned.
 The `/v2/` route is therefore not consensus fork number two, and its JSON `version` is not a client software version.
 The state-root operation above advertises only JSON; SSZ support must be checked per operation rather than inferred from another endpoint.
@@ -144,7 +150,7 @@ The constructed exchange does not specify how a consumer handles mutable aliases
 If finality verification is required, it also needs an independently justified checkpoint/update-verification procedure; a server boolean alone supplies none.
 No such consensus procedure or deployment policy is selected here.
 
-Python 3.14.8 checked the constructed JSON, required boolean/root fields, 32-byte root pattern, uppercase acceptance, and short/missing-prefix controls. It also checked the flags selected by the conditional Gloas example.
+Python 3.14.8 checked the constructed JSON, required boolean/root fields, 32-byte root pattern, uppercase acceptance, and short/missing-prefix controls. It also checked the flags in the conditional Gloas example and followed the Heze schema references from the V2 response to the signed block envelope.
 The identifier table checks only its displayed cases, not a complete parameter parser.
 No RPC, BeaconState, SSZ serialization/hash, signature, fork-choice transition, EthLib binding, Lean build, or proof replay ran.
 
@@ -155,3 +161,7 @@ No RPC, BeaconState, SSZ serialization/hash, signature, fork-choice transition, 
 [gloas-optimism]: https://github.com/ethereum/beacon-APIs/blob/64763d44e4ed09eef432c5b94d9688a444064b13/types/primitive.yaml#L53-L62
 [state-root]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/apis/beacon/states/root.yaml
 [block]: https://github.com/ethereum/beacon-APIs/blob/6bc8c7bde19d0499f88e67417419eb12331438f4/apis/beacon/blocks/block.v2.yaml
+[block-heze]: https://github.com/ethereum/beacon-APIs/blob/21bc2c853978ec286b85a98e0eaf07546048d4d5/apis/beacon/blocks/block.v2.yaml#L15-L47
+[version-heze]: https://github.com/ethereum/beacon-APIs/blob/21bc2c853978ec286b85a98e0eaf07546048d4d5/beacon-node-oapi.yaml#L378-L381
+[header-heze]: https://github.com/ethereum/beacon-APIs/blob/21bc2c853978ec286b85a98e0eaf07546048d4d5/beacon-node-oapi.yaml#L609-L616
+[heze-envelope]: https://github.com/ethereum/beacon-APIs/blob/21bc2c853978ec286b85a98e0eaf07546048d4d5/types/heze/block.yaml#L60-L68

@@ -1,6 +1,6 @@
 ---
 created: "2026-11-17"
-last_reviewed: "2026-12-08"
+last_reviewed: "2026-12-28"
 status: reviewed
 catalogue_family: I05
 ethlib_commit: "4f5f4111d17b040fe562bc0f2c362ebf625ed78d"
@@ -152,6 +152,13 @@ The selected [import theorems][proofs] state that, if the resulting checker acce
 Their statements permit repeated files and duplicate keys.
 This is conditional on checker acceptance and its record-level predicates, not a theorem authenticating arbitrary imported history or authorizing a signature.
 
+Two later EthLib theorems relate one `importFile` directly to indexed JSON entries.
+They assume the document parses successfully as the held or incoming record, both indices are valid and identify a row for the requested key and an entry within that row, and the checker accepts the candidate block or attestation after import.
+[`lt_slot_of_importFile_ofJson`][json-block-floor] gives `oldSlot < newSlot` for a block entry.
+[`epochs_of_importFile_ofJson`][json-attestation-floor] gives `oldSource ≤ newSource` and `oldTarget < newTarget` for an attestation entry.
+In the fixture, the two entries with missing roots still imply `newSlot > 12`, `newSource ≥ 4` and `newTarget > 6` under those hypotheses.
+The bounds concern the minimal import's checker and also apply when the held record imposes stricter limits.
+
 A standalone Python check parsed the fixture, evaluated the source schema's used keyword subset, checked every entry's widths and decimal fields, and reproduced the minimum/maximum arithmetic.
 No general JSON Schema interoperability test, BLS point/signature validation, validator call, database concurrency test, EthLib execution, or Lean proof replay ran.
 The selected definitions and theorem statements were examined.
@@ -168,3 +175,5 @@ Independent JSON and integer checks reproduced the fixture, widths, refusal case
 [keymanager-import]: https://github.com/ethereum/keymanager-APIs/blob/e5aab3e3ac4b116a2b193000996e4645c8e1bd5f/flows/README.md#import
 [keystore-import]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/KeymanagerApi/LocalKeys.lean#L119-L146
 [keystore-chain-proof]: https://github.com/ethereum/EthLib/blob/c8e3e7c805d18562d7a5c0f70a011bab1a81594b/EthLib/Consensus/Proofs/KeymanagerApi/LocalKeys.lean#L550-L566
+[json-block-floor]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Consensus/Proofs/SlashingProtection.lean#L1548-L1567
+[json-attestation-floor]: https://github.com/ethereum/EthLib/blob/94dffb30d48bfef275bef2ce6efa0a73114c557a/EthLib/Consensus/Proofs/SlashingProtection.lean#L1584-L1609
